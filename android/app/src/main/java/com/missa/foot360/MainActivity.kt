@@ -21,6 +21,23 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Settings
@@ -90,11 +107,11 @@ class MainActivity : ComponentActivity() {
 }
 
 private val ONGLETS = listOf(
-    Triple("accueil", "Accueil", Icons.Default.Home),
-    Triple("matchs", "Analyses", Icons.Default.SportsSoccer),
-    Triple("combi", "Ticket", Icons.Default.ReceiptLong),
-    Triple("stats", "Stats", Icons.Default.BarChart),
-    Triple("profil", "Profil", Icons.Default.Person),
+    Triple("accueil", "Accueil", Icons.Outlined.Home),
+    Triple("matchs", "Analyses", Icons.Outlined.SportsSoccer),
+    Triple("combi", "Ticket", Icons.Outlined.ConfirmationNumber),
+    Triple("stats", "Stats", Icons.Outlined.BarChart),
+    Triple("profil", "Profil", Icons.Outlined.Person),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,7 +142,7 @@ fun Application(vm: AppViewModel) {
         tailleTicket = etat.combi.size
     }
     LaunchedEffect(etat.message) {
-        etat.message?.let { snack.showSnackbar(it, duration = SnackbarDuration.Short); vm.messageVu() }
+        etat.message?.let { m -> vm.messageVu(); kotlinx.coroutines.withTimeoutOrNull(if (m.length < 60) 1800L else 3500L) { snack.showSnackbar(m, duration = SnackbarDuration.Indefinite) } }
     }
 
     Scaffold(
@@ -133,44 +150,55 @@ fun Application(vm: AppViewModel) {
             SnackbarHost(snack) { d ->
                 androidx.compose.material3.Snackbar(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
                     containerColor = com.missa.foot360.ui.Encre, contentColor = androidx.compose.ui.graphics.Color.White,
-                ) { Text(d.visuals.message, fontSize = 13.sp, maxLines = 2) }
+                ) {
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, null, tint = com.missa.foot360.ui.Succes, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(d.visuals.message, fontSize = 13.sp, maxLines = 2)
+                    }
+                }
             }
         },
         topBar = {
-            TopAppBar(
-                title = {
-                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        androidx.compose.foundation.Image(
-                            androidx.compose.ui.res.painterResource(R.drawable.logo), "MISSA FOOT 360",
-                            modifier = Modifier.height(34.dp).padding(end = 8.dp))
+            // App bar (§3.1) : blanche, filet bas, logo + wordmark + sous-titre, boutons carrés bleu pâle
+            val bouton = Modifier.padding(start = 6.dp).size(38.dp)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp)).background(com.missa.foot360.ui.BleuPale)
+            Column(Modifier.background(androidx.compose.ui.graphics.Color.White).statusBarsPadding()) {
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    if (route != null && ONGLETS.none { it.first == route }) {
+                        Box(bouton.padding(start = 0.dp).clickable { nav.popBackStack() }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Retour", tint = Bleu)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(R.drawable.logo), "MISSA FOOT 360",
+                        modifier = Modifier.height(38.dp).padding(end = 8.dp))
+                    Column(Modifier.weight(1f)) {
                         Text(androidx.compose.ui.text.buildAnnotatedString {
                             append("MISSA FOOT ")
                             pushStyle(androidx.compose.ui.text.SpanStyle(color = Bleu)); append("360"); pop()
                         }, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            fontSize = 18.sp, letterSpacing = 0.3.sp)
+                            fontSize = 18.sp, color = com.missa.foot360.ui.Encre, maxLines = 1)
+                        Text("ANALYSE FOOTBALL INTELLIGENTE", fontSize = 8.sp, color = Discret, letterSpacing = 2.sp, maxLines = 1)
                     }
-                },
-                navigationIcon = {
-                    if (route != null && ONGLETS.none { it.first == route }) {
-                        IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
-                    }
-                },
-                actions = {
                     // Bouton « Actualiser » : l'icône tourne pendant le téléchargement
                     val rotation = rememberInfiniteTransition(label = "rotation")
                     val angle by rotation.animateFloat(0f, 360f,
                         infiniteRepeatable(tween(900, easing = LinearEasing)), label = "angle")
-                    IconButton(onClick = { vm.actualiser() }) {
-                        Icon(Icons.Default.Refresh, "Actualiser", tint = Bleu,
-                            modifier = if (etat.actualisation) Modifier.graphicsLayer { rotationZ = angle } else Modifier)
+                    Box(bouton.clickable { vm.actualiser() }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Icon(Icons.Default.Refresh, "Actualiser", tint = Bleu, modifier = Modifier.size(20.dp)
+                            .let { if (etat.actualisation) it.graphicsLayer { rotationZ = angle } else it })
                     }
-                    IconButton(onClick = { if (route != "reglages") nav.navigate("reglages") }) {
-                        Icon(Icons.Default.Settings, "Réglages", tint = com.missa.foot360.ui.Discret)
+                    Box(bouton.clickable { if (route != "reglages") nav.navigate("reglages") }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Icon(Icons.Outlined.Settings, "Réglages", tint = Bleu, modifier = Modifier.size(20.dp))
                     }
-                },
-            )
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(com.missa.foot360.ui.Bord))
+            }
         },
         bottomBar = {
             Column {
@@ -180,9 +208,13 @@ fun Application(vm: AppViewModel) {
                     exit = slideOutVertically { it } + fadeOut(),
                 ) { BarreCombi(etat) { nav.navigate("combi") } }
                 BandeauJeuResponsable("Probabilités, pas certitudes. 18+. Jouez avec modération.")
-                NavigationBar {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(com.missa.foot360.ui.Bord))
+                NavigationBar(containerColor = androidx.compose.ui.graphics.Color.White, tonalElevation = 0.dp) {
                     ONGLETS.forEach { (r, titre, icone) ->
                         NavigationBarItem(
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = Bleu, selectedTextColor = Bleu, indicatorColor = com.missa.foot360.ui.BleuPale,
+                                unselectedIconColor = Discret, unselectedTextColor = Discret),
                             selected = route == r,
                             onClick = { allerA(nav, r) },
                             icon = {
@@ -192,12 +224,12 @@ fun Application(vm: AppViewModel) {
                                     LaunchedEffect(etat.combi.size) {
                                         rebond.snapTo(1.5f); rebond.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.35f))
                                     }
-                                    BadgedBox(badge = { androidx.compose.material3.Badge(Modifier.graphicsLayer { scaleX = rebond.value; scaleY = rebond.value }) {
+                                    BadgedBox(badge = { androidx.compose.material3.Badge(containerColor = com.missa.foot360.ui.Rouge, modifier = Modifier.graphicsLayer { scaleX = rebond.value; scaleY = rebond.value }) {
                                         Text("${etat.combi.size}") } }) { Icon(icone, titre) }
                                 }
                                 else Icon(icone, titre)
                             },
-                            label = { Text(titre, fontSize = 11.sp) },
+                            label = { Text(titre, fontSize = 11.sp, fontWeight = if (route == r) FontWeight.Bold else FontWeight.Normal) },
                         )
                     }
                 }

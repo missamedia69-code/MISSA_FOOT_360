@@ -40,6 +40,11 @@ class Depot(private val context: Context) {
         get() = prefs.getBoolean("majeur", false)
         set(v) = prefs.edit().putBoolean("majeur", v).apply()
 
+    /** Date de première ouverture de l'application (« Membre depuis … »), enregistrée une fois. */
+    val membreDepuis: String
+        get() = prefs.getString("membre_depuis", null) ?: java.time.LocalDate.now().toString()
+            .also { prefs.edit().putString("membre_depuis", it).apply() }
+
     /** Historique des tickets, stocké sur le téléphone. */
     var tickets: List<TicketSauve>
         get() = runCatching { json.decodeFromString<List<TicketSauve>>(prefs.getString("tickets", "[]") ?: "[]") }

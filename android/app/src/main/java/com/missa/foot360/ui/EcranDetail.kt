@@ -7,6 +7,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -62,56 +72,115 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
     var voirModulation by remember { mutableStateOf(false) }
     val mod = etat.modulations[m.id] ?: Modulation()
 
-    LazyColumn(contentPadding = PaddingValues(bottom = 110.dp)) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // 1. Ligne ligue
                 val nomChamp = etat.pronostics.championnats.firstOrNull { c -> c.matchs.any { it.id == m.id } }?.nom ?: ""
-                Surtitre(nomChamp, Or)
-                Text("${jourLisible(m.date)} à ${m.heure}", color = Discret, fontSize = 12.sp)
-                Spacer(Modifier.height(10.dp))
-                // Face-à-face : logos des deux équipes
-                Row(Modifier.fillMaxWidth().apparition(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        LogoEquipe(m.domicile, etat.pronostics.logos[m.domicile], 58.dp)
-                        Text(m.domicile, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (nomChamp.isNotEmpty()) Text(nomChamp.replace(" - ", " · ").uppercase(), color = Ambre, fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(AmbreFond)
+                                .border(1.dp, AmbreBord, RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp))
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(m.heure, color = Or, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("VS", color = Discret, fontSize = 11.sp, letterSpacing = 2.sp)
-                    }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        LogoEquipe(m.exterieur, etat.pronostics.logos[m.exterieur], 58.dp)
-                        Text(m.exterieur, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text("${jourLisible(m.date)} · ${m.heure}", color = Discret, fontSize = 12.sp, maxLines = 1)
                 }
-                Spacer(Modifier.height(10.dp))
+                // 2. Carte match
                 val j = vm.jumeau(m.id)
                 val bd = j?.let { (0 until it.matrice.size).sumOf { i -> i * it.matrice[i].sum() } }
                 val be = j?.let { (0 until it.matrice.size).sumOf { k -> k * it.matrice.sumOf { r -> r[k] } } }
-                GrilleChiffres(buildList {
-                    add("Buts attendus" to "${cote(bd)} – ${cote(be)}")
-                    add("Score probable" to m.score_probable)
-                    if (m.corners_attendus.size == 2) add("Corners" to m.corners_attendus.joinToString(" – ") { cote(it) })
-                    if (m.cartons_attendus.size == 2) add("Cartons" to m.cartons_attendus.joinToString(" – ") { cote(it) })
-                })
-                if (m.methode.isNotEmpty()) Text("Méthode : ${m.methode}", fontSize = 11.sp, color = Discret,
-                    modifier = Modifier.padding(top = 6.dp))
+                Carte(Modifier.apparition()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            listOf(m.domicile, null, m.exterieur).forEach { eq ->
+                                if (eq == null) Column(Modifier.padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(m.heure, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp,
+                                        modifier = Modifier.clip(RoundedCornerShape(50)).background(Encre).padding(horizontal = 14.dp, vertical = 6.dp))
+                                    Text("VS", color = Discret, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 4.dp))
+                                } else Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    LogoEquipe(eq, etat.pronostics.logos[eq], 62.dp)
+                                    Text(eq, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                                }
+                            }
+                        }
+                        // Bandeau score probable
+                        val lecture = when {
+                            bd == null || be == null -> ""
+                            bd - be > 0.5 -> " · avantage domicile"
+                            be - bd > 0.5 -> " · avantage extérieur"
+                            else -> " · match équilibré"
+                        }
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BleuPale)
+                            .border(1.dp, Bleu.copy(alpha = 0.3f), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.TrackChanges, null, tint = Bleu, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(androidx.compose.ui.text.buildAnnotatedString {
+                                append("Score probable ")
+                                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(m.score_probable.replace("-", " – ")) }
+                                append(lecture)
+                            }, fontSize = 13.sp, color = BleuNuit, maxLines = 2)
+                        }
+                        // Grille 2×2
+                        val puces = buildList {
+                            add(Triple("Buts attendus", "${cote(bd)} – ${cote(be)}", false))
+                            add(Triple("Score probable", m.score_probable.replace("-", " – "), true))
+                            if (m.corners_attendus.size == 2) add(Triple("Corners", m.corners_attendus.joinToString(" – ") { cote(it) }, false))
+                            if (m.cartons_attendus.size == 2) add(Triple("Cartons", m.cartons_attendus.joinToString(" – ") { cote(it) }, false))
+                        }
+                        puces.chunked(2).forEach { ligne ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ligne.forEach { (lib, v, plein) ->
+                                    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                        .background(if (plein) Bleu else Color(0xFFF7FAFE))
+                                        .border(1.dp, if (plein) Bleu else Bord, RoundedCornerShape(14.dp))
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                        Text(lib.uppercase(), fontSize = 10.sp, letterSpacing = 0.8.sp,
+                                            color = if (plein) Color.White.copy(alpha = 0.85f) else Discret, maxLines = 1)
+                                        Text(v, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (plein) Color.White else Encre, maxLines = 1)
+                                    }
+                                }
+                                if (ligne.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        Text(androidx.compose.ui.text.buildAnnotatedString {
+                            if (m.methode.isNotEmpty()) {
+                                append("Méthode : ")
+                                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = Encre)) { append(m.methode.replaceFirstChar { it.lowercase() }) }
+                                append(" · ")
+                            }
+                            append("calculé le ${dateGeneration(etat.pronostics.genere_le)}")
+                        }, fontSize = 12.sp, color = Discret)
+                    }
+                }
                 if (!etat.unParMatch) Text("Mode analyse libre : plusieurs options d'un même match = probabilité conjointe exacte " +
-                    "(non jouable tel quel chez un bookmaker).", fontSize = 11.sp, color = Or, modifier = Modifier.padding(top = 4.dp))
+                    "(non jouable tel quel chez un bookmaker).", fontSize = 11.sp, color = Ambre)
                 androidx.compose.material3.OutlinedButton(onClick = { voirModulation = !voirModulation },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Default.Tune, null, modifier = Modifier.padding(end = 8.dp))
+                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Bord),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.White)) {
+                    Icon(Icons.Default.Tune, null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                     Text(if (mod.neutre) "Moduler le match" else "Modulation active — modifier")
                 }
                 if (voirModulation) PanneauModulation(mod) { vm.moduler(m.id, it) }
             }
         }
+        // 3. Onglets : pilules dans une carte blanche, faites glisser
         item {
-            PrimaryScrollableTabRow(selectedTabIndex = onglet, edgePadding = 8.dp) {
-                onglets.forEachIndexed { i, g -> Tab(selected = onglet == i, onClick = { onglet = i }, text = { Text(g) }) }
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp).fillMaxWidth().ombreCarte(16.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(Color.White)
+                    .horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                onglets.forEachIndexed { i, titre ->
+                    val actif = onglet == i
+                    Text(titre, fontSize = 14.sp, fontWeight = if (actif) FontWeight.Bold else FontWeight.Normal,
+                        color = if (actif) Bleu else Discret, maxLines = 1,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (actif) BleuPale else Color.Transparent)
+                            .clickable { onglet = i }.padding(horizontal = 14.dp, vertical = 10.dp))
+                }
             }
         }
         if (onglet < NB_ANALYSE) item(key = "onglet$onglet") {
@@ -345,29 +414,37 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
     val n = minOf(mat.size, 6)
     val tous = mat.indices.flatMap { i -> mat[i].indices.map { k -> Triple(i, k, mat[i][k]) } }.sortedByDescending { it.third }
     val max = tous.firstOrNull()?.third ?: 1.0
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Scores les plus probables", fontWeight = FontWeight.Bold, color = Bleu)
-        tous.take(8).forEach { (i, k, p) ->
+    Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Carte {
+        Column(Modifier.padding(16.dp)) {
+        Text("Scores les plus probables", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(bottom = 6.dp))
+        tous.take(6).forEachIndexed { rang, (i, k, p) ->
             val code = "CS:$i-$k"
             val existe = etat.pronostics.catalogue.any { g -> g.options.any { it.code == code } }
             val sel = etat.combi.any { it.matchId == m.id && it.code == code }
-            Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .background(if (sel) BleuPale else Color.Transparent)
-                .let { if (existe) it.clickable { vm.basculer(m, code, vm.libelleComplet(code)) } else it }
-                .padding(vertical = 3.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("$i – $k", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
-                Box(Modifier.weight(1f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
-                    .background(couleurs.surfaceVariant)) {
-                    Box(Modifier.fillMaxWidth((p / max).toFloat()).height(10.dp).background(Bleu.copy(alpha = 0.85f)))
+            if (rang > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("$i – $k", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(50.dp))
+                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Bord)) {
+                    Box(Modifier.fillMaxWidth((p / max).toFloat()).height(8.dp).clip(RoundedCornerShape(50)).background(DegradeBarre))
                 }
-                Text(pct(p, 1), fontSize = 12.sp, modifier = Modifier.width(58.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                Text("cote ${cote(1 / p)}", fontSize = 11.sp, color = Discret, modifier = Modifier.width(72.dp),
+                Text(pct(p, 1), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(62.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End)
-                if (existe) { Spacer(Modifier.width(6.dp)); SigneAjout(sel) }
+                Text("cote ${cote(1 / p)}", fontSize = 12.sp, color = Discret, modifier = Modifier.width(74.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Spacer(Modifier.width(8.dp))
+                if (existe) Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(if (sel) Bleu else BleuPale)
+                    .clickable { vm.basculer(m, code, vm.libelleComplet(code)) }, contentAlignment = Alignment.Center) {
+                    Icon(if (sel) Icons.Default.Check else Icons.Default.Add, if (sel) "Retirer du ticket" else "Ajouter au ticket",
+                        tint = if (sel) Color.White else Bleu, modifier = Modifier.size(18.dp))
+                } else Spacer(Modifier.width(34.dp))
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Text("Grille des scores (${m.domicile} en lignes, ${m.exterieur} en colonnes)", fontWeight = FontWeight.Bold, color = Bleu, fontSize = 13.sp)
+        }
+      }
+      Carte {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Grille des scores (${m.domicile} en lignes, ${m.exterieur} en colonnes)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Row { Spacer(Modifier.width(26.dp)); (0 until n).forEach { k -> Text("$k", Modifier.weight(1f), fontSize = 11.sp, color = Discret,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
         (0 until n).forEach { i ->
@@ -386,6 +463,8 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
         }
         Text("Valeurs en %. Un score exact reste très incertain : même le plus probable dépasse rarement 15 %.",
             fontSize = 11.sp, color = Discret)
+        }
+      }
     }
 }
 

@@ -110,7 +110,7 @@ class CapturesEcransTest {
         capture("12_contact")
         regle.onNodeWithText("Profil").performClick()
         regle.waitForIdle()
-        regle.onNodeWithText("Conseils et paris value").performClick()
+        regle.onNodeWithText("Conseils & paris value").performClick()
         regle.waitForIdle()
         regle.onNodeWithText("Value", substring = true).performClick()
         capture("10_value")

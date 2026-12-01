@@ -12,6 +12,22 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,46 +43,101 @@ import com.missa.foot360.data.LigneStat
 fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
     val st = etat.pronostics.stats_moteur
     val sp = etat.pronostics.suivi_pronostics
-    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Surtitre("Validation sur saisons jamais vues")
-            Text("Performance du moteur", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(st?.periode?.let { "Mesurée sur $it." } ?: "Statistiques indisponibles.", fontSize = 12.sp)
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (st == null) item {
+            Carte { Text("Statistiques indisponibles pour le moment.", Modifier.padding(16.dp), color = Discret) }
         }
         if (st != null) {
+            // 1. Performance du moteur
             item {
-                Carte(accent = true) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Réussite globale", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            PourcentageAnime(st.reussite_globale, dec = 1, taille = 26.sp, couleur = Bleu)
+                Carte(Modifier.apparition()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surtitre("Validation sur saisons jamais vues", Bleu)
+                        Text("Performance du moteur", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text("Mesurée sur ${st.periode}.", fontSize = 13.sp, color = Discret)
+                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Réussite globale", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            PourcentageAnime(st.reussite_globale, dec = 1, taille = 32.sp, couleur = Bleu)
                         }
-                        BarreProba(st.reussite_globale, hauteur = 6.dp)
-                        Row {
-                            Chiffre("%,d".format(st.pronostics_evalues).replace(',', ' '), "évalués", Modifier.weight(1f))
-                            Chiffre("%,d".format(st.reussis).replace(',', ' '), "corrects", Modifier.weight(1f))
-                            Chiffre("%,d".format(st.pronostics_evalues - st.reussis).replace(',', ' '), "incorrects", Modifier.weight(1f))
+                        BarreProgression(st.reussite_globale, hauteur = 9.dp)
+                        val ecart = kotlin.math.abs(st.reussite_globale - st.annonce_moyenne) * 100
+                        val bien = ecart < 2
+                        Row(Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (bien) SuccesFond else AmbreFond)
+                            .border(1.dp, if (bien) SuccesBord else AmbreBord, RoundedCornerShape(14.dp)).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.VerifiedUser, null, tint = if (bien) Succes else Ambre, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(if (bien) "Bien calibré. " else "À surveiller. ") }
+                                append("Probabilité annoncée en moyenne ${pct(st.annonce_moyenne)} → réussite réelle ${pct(st.reussite_globale)}. " +
+                                    "L'écart de ${"%.1f".format(java.util.Locale.FRANCE, ecart)} pt " +
+                                    (if (bien) "confirme la fiabilité des pourcentages." else "mérite une vérification."))
+                            }, fontSize = 12.sp, color = if (bien) Color(0xFF14532D) else Ambre, lineHeight = 17.sp)
                         }
-                        Text("Probabilité annoncée en moyenne : ${pct(st.annonce_moyenne)} → réussite réelle : ${pct(st.reussite_globale)}. " +
-                            "Quand les deux sont proches, les pourcentages de l'application sont fiables.", fontSize = 11.sp)
                     }
                 }
             }
+            // 2. Trois chiffres
             item {
-                EnTete("Courbe de fiabilité")
-                Text("Chaque point compare la probabilité annoncée (horizontal) à la réussite réelle (vertical). " +
-                    "Plus les points collent à la diagonale, plus les pourcentages de l'application sont fiables.",
-                    fontSize = 11.sp, color = Discret)
-                CourbeCalibration(
-                    (etat.pronostics.fiabilite["buts_match"] ?: emptyList()).filter { it.n >= 200 }.map { it.annonce to it.reel },
-                    st.combines.filter { it.n >= 100 }.map { it.annonce to it.reel },
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("● Paris simples", fontSize = 11.sp, color = Bleu)
-                    Text("● Tickets combinés", fontSize = 11.sp, color = Or)
+                Row(Modifier.apparition(1), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Kpi(milliers(st.pronostics_evalues), "Évalués", Encre, Modifier.weight(1f))
+                    Kpi(milliers(st.reussis), "Corrects", Succes, Modifier.weight(1f))
+                    Kpi(milliers(st.pronostics_evalues - st.reussis), "Incorrects", Rouge, Modifier.weight(1f))
                 }
             }
+            // 3. Courbe de fiabilité
+            item {
+                Carte(Modifier.apparition(2)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Courbe de fiabilité", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("Chaque point compare la probabilité annoncée (horizontal) à la réussite réelle (vertical). " +
+                            "Plus les points collent à la diagonale, plus l'application est fiable.",
+                            fontSize = 12.sp, color = Discret, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp))
+                        CourbeCalibration(
+                            (etat.pronostics.fiabilite["buts_match"] ?: emptyList()).filter { it.n >= 200 }.map { it.annonce to it.reel },
+                            st.combines.filter { it.n >= 100 }.map { it.annonce to it.reel },
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Legende(Bleu, "Paris simples"); Legende(Orange, "Tickets combinés"); Legende(Gris, "Parfait (diagonale)")
+                        }
+                    }
+                }
+            }
+        }
+        // 4. Forme récente (pronostics publiés et réglés)
+        val derniers = sp?.derniers?.take(10).orEmpty()
+        if (derniers.isNotEmpty()) item {
+            Carte(Modifier.apparition(3)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Forme récente — ${derniers.size} derniers pronostics", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("${derniers.count { it.gagne }} réussites sur les ${derniers.size} derniers pronostics publiés et vérifiés.",
+                        fontSize = 12.sp, color = Discret)
+                    Row(Modifier.height(64.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Top) {
+                        derniers.reversed().forEach { d ->
+                            Box(Modifier.weight(1f).height(if (d.gagne) (34 + 30 * d.proba).dp else 24.dp)
+                                .clip(RoundedCornerShape(10.dp)).background(if (d.gagne) Succes else Rouge),
+                                contentAlignment = Alignment.Center) {
+                                Icon(if (d.gagne) Icons.Default.Check else Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(14.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 5. Lecture
+        item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(BleuPale)
+                .border(1.dp, Color(0xFFCFE0FB), RoundedCornerShape(18.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.VerifiedUser, null, tint = Bleu, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Quand les deux pourcentages restent proches, les probabilités affichées dans l'application sont fiables. " +
+                    "Une probabilité n'est jamais une garantie : même à 90 %, une sélection sur dix est perdante.",
+                    fontSize = 13.sp, color = BleuNuit, lineHeight = 19.sp)
+            }
+        }
+        if (st != null) {
             item { EnTete("Réussite par type de pari") }
             items(st.par_type) { Ligne(it.type, it) }
             item { EnTete("Réussite par niveau de confiance") }
@@ -95,7 +166,7 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
         }
         if (sp != null) item {
             EnTete("En conditions réelles (pronostics publiés)")
-            Card(Modifier.fillMaxWidth()) {
+            Carte {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Pronostic principal : ${sp.principal.regles} joués / ${sp.principal.publies} publiés" +
                         (sp.principal.reussite?.let { " · réussite ${pct(it, 0)} (annoncé ${pct(sp.principal.annonce, 0)})" } ?: ""), fontSize = 12.sp)
@@ -119,10 +190,6 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     (v.rendement?.let { " · rendement ${signe(it)}" } ?: ""), fontSize = 12.sp)
             }
         }
-        item {
-            Text("Une probabilité n'est jamais une garantie : même à 90 %, une sélection sur dix est perdante.",
-                fontSize = 11.sp, color = Or, modifier = Modifier.padding(top = 8.dp))
-        }
     }
 }
 
@@ -139,18 +206,37 @@ private fun CourbeCalibration(simples: List<Pair<Double, Double>>, combines: Lis
             drawLine(grille, pt(0.0, v), pt(1.0, v), 1f)
             drawLine(grille, pt(v, 0.0), pt(v, 1.0), 1f)
         }
-        drawLine(Discret.copy(alpha = 0.6f), pt(0.0, 0.0), pt(1.0, 1.0), 2f,
+        drawLine(Gris, pt(0.0, 0.0), pt(1.0, 1.0), 2.5f,
             pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-        listOf(simples to Bleu, combines to Or).forEach { (pts, c) ->
+        listOf(simples to Bleu, combines to Orange).forEach { (pts, c) ->
             val tries = pts.sortedBy { it.first }
-            tries.zipWithNext().forEach { (a, b) -> drawLine(c.copy(alpha = 0.7f), pt(a.first, a.second), pt(b.first, b.second), 3f) }
-            tries.forEach { drawCircle(c, 6f, pt(it.first, it.second)) }
+            tries.zipWithNext().forEach { (a, b) -> drawLine(c, pt(a.first, a.second), pt(b.first, b.second), 5f, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+            tries.forEach { drawCircle(c, 9f, pt(it.first, it.second)) }
         }
-        val txt = android.graphics.Paint().apply { color = android.graphics.Color.rgb(154, 176, 161); textSize = 24f; isAntiAlias = true }
+        val txt = android.graphics.Paint().apply { color = android.graphics.Color.rgb(107, 122, 144); textSize = 24f; isAntiAlias = true }
         listOf(0, 50, 100).forEach { v ->
             drawContext.canvas.nativeCanvas.drawText("$v", g + (v / 100f) * w - 12f, size.height - 2f, txt)
             drawContext.canvas.nativeCanvas.drawText("$v", 0f, h - (v / 100f) * h + 8f, txt)
         }
+    }
+}
+
+private fun milliers(n: Int) = "%,d".format(n).replace(',', ' ')
+
+@Composable
+private fun Kpi(valeur: String, libelle: String, couleur: Color, modifier: Modifier) {
+    Column(modifier.ombreCarte(16.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(valeur, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = couleur, maxLines = 1)
+        Text(libelle.uppercase(), fontSize = 10.sp, color = Discret, letterSpacing = 0.8.sp)
+    }
+}
+
+@Composable
+private fun Legende(c: Color, t: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(9.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c))
+        Text(" $t", fontSize = 11.sp, color = Discret, maxLines = 1)
     }
 }
 

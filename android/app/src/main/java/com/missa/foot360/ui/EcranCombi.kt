@@ -47,36 +47,31 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun BarreCombi(etat: EtatApp, ouvrir: () -> Unit) {
     val r = etat.resultat ?: return
-    // Barre flottante : une seule ligne lisible, le compteur rebondit à chaque ajout
+    // Bandeau ticket fixe (§3.7) : résumé à gauche, pilule bleue « Voir » à droite ; rebondit à chaque ajout
     val rebond = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(etat.combi.size) {
-        rebond.snapTo(1.12f); rebond.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f))
+        rebond.snapTo(1.15f); rebond.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f))
     }
-    val forme = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .graphicsLayer { scaleX = rebond.value; scaleY = rebond.value }
-            .shadow(10.dp, forme, ambientColor = Bleu, spotColor = Bleu).clip(forme)
-            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Bleu, BleuNuit)))
-            .clickable(onClick = ouvrir).padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White),
-            contentAlignment = Alignment.Center) {
-            Text("${etat.combi.size}", color = Bleu, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-        }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(if (etat.combi.size > 1) "sélections au ticket" else "sélection au ticket", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp)
-            if (r.proba == 0.0) Text("Sélections incompatibles", fontWeight = FontWeight.Bold, color = Color.White)
-            else Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cote " + cote(r.coteBookmaker ?: r.coteJuste), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("  ·  réussite ", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
-                PourcentageAnime(r.proba, dec = 1, taille = 13.sp, couleur = Color.White)
+    val n = etat.combi.size
+    val c = r.coteBookmaker ?: r.coteJuste
+    val gain = r.coteBookmaker?.let { k -> etat.mise?.let { m -> m * k * (1 + etat.bonus) } }
+    Column(Modifier.fillMaxWidth().background(Color.White).clickable(onClick = ouvrir)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Ticket : $n sélection${if (n > 1) "s" else ""} · réussite annoncée ${pct(r.proba, 1)}",
+                    fontSize = 11.sp, color = Discret, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(if (r.proba == 0.0) "Sélections incompatibles"
+                    else "cote ${cote(c)}" + (gain?.let { " · gain ${montant(it)}" } ?: ""),
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (r.proba == 0.0) Rouge else Encre, maxLines = 1)
+            }
+            Row(Modifier.graphicsLayer { scaleX = rebond.value; scaleY = rebond.value }
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(Bleu)
+                .padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Voir", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
-        Text("Voir", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White)
     }
 }
 

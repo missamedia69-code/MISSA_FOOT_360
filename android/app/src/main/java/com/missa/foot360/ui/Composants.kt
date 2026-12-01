@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,31 +49,46 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-// Charte claire reprise du logo : fond blanc, bleu « 360 » pour l'accent, noir et gris pour le texte.
-val Bleu = Color(0xFF1556E0)        // accent principal (lisible en texte sur fond blanc)
-val BleuVif = Color(0xFF2F7BFF)     // reflets, dégradés
-val BleuPale = Color(0xFFE8F0FF)    // fonds teintés de bleu
-val BleuNuit = Color(0xFF0B2E86)
-val Encre = Color(0xFF0F172A)       // noir du logo, texte principal
-val Gris = Color(0xFF94A3B8)
-val Succes = Color(0xFF15A34A)      // gagné, valeur positive
-val Or = Color(0xFFC08400)
-val Rouge = Color(0xFFDC2626)
-val Orange = Color(0xFFE8710F)
-val Discret = Color(0xFF64748B)
-val Bord = Color(0xFFE2E8F0)
+// Charte « MISSA FOOT 360 » (spécification de design v1.0, §2) : fond bleu très clair, cartes blanches,
+// bleu pour l'action, bleu nuit pour le texte. Les valeurs reprennent les tokens CSS des maquettes.
+val Bleu = Color(0xFF1667E6)        // --blue : actions, liens, onglet actif
+val BleuFonce = Color(0xFF0B4FC0)   // --blue-dark : départ du dégradé
+val BleuClair = Color(0xFF3E8CFF)   // --blue-light : fin du dégradé
+val BleuVif = BleuClair
+val BleuNuit = Color(0xFF123C7C)
+val BleuPale = Color(0xFFEAF1FD)    // --soft : fonds d'icônes, onglet actif
+val Encre = Color(0xFF0B1B33)       // --navy : texte principal
+val Discret = Color(0xFF6B7A90)     // --muted : texte secondaire
+val Fond = Color(0xFFF2F6FC)        // --bg
+val Bord = Color(0xFFE3EAF4)        // --line : séparateurs, pistes de barres
+val Gris = Color(0xFFB9C6D8)
+val Succes = Color(0xFF16A34A)      // --green
+val SuccesFond = Color(0xFFE8F7EE)
+val SuccesBord = Color(0xFFBBE7CB)
+val Ambre = Color(0xFFB45309)       // --amber-text
+val AmbreFond = Color(0xFFFFF4DE)
+val AmbreBord = Color(0xFFFBD38D)
+val Or = Ambre
+val Rouge = Color(0xFFE5484D)       // --red
+val Orange = Color(0xFFF59E0B)
+val DegradeHero = androidx.compose.ui.graphics.Brush.linearGradient(listOf(BleuFonce, Bleu, BleuClair))
+val DegradeBarre = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(BleuFonce, BleuClair))
 
 val couleurs = lightColorScheme(
     primary = Bleu, onPrimary = Color.White, primaryContainer = BleuPale, onPrimaryContainer = BleuNuit,
-    secondary = Encre, onSecondary = Color.White, secondaryContainer = BleuPale, onSecondaryContainer = BleuNuit,
-    background = Color(0xFFF4F6FA), onBackground = Encre,
+    secondary = Encre, onSecondary = Color.White, secondaryContainer = BleuPale, onSecondaryContainer = Bleu,
+    background = Fond, onBackground = Encre,
     surface = Color.White, onSurface = Encre,
-    surfaceVariant = Color(0xFFEDF1F7), onSurfaceVariant = Discret,
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF1F5F9),
-    surfaceContainerHighest = Color(0xFFEDF1F7), surfaceTint = Color.White,
-    outline = Color(0xFFCBD5E1), outlineVariant = Bord, error = Rouge,
+    surfaceVariant = Color(0xFFF5F8FD), onSurfaceVariant = Discret,
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF5F8FD),
+    surfaceContainerHighest = Color(0xFFEEF3FB), surfaceTint = Color.White,
+    outline = Color(0xFFCBD7E8), outlineVariant = Bord, error = Rouge,
 )
+
+/** Ombre douce des cartes (§2.3 : 0 6px 18px rgba(15,40,90,.07)). */
+fun Modifier.ombreCarte(rayon: Dp = 18.dp): Modifier = this.shadow(8.dp, RoundedCornerShape(rayon),
+    ambientColor = Color(0x120F285A), spotColor = Color(0x260F285A))
 
 /** Devise affichée pour les mises et les gains (réglable dans Profil → Réglages). */
 var devise by androidx.compose.runtime.mutableStateOf("FCFA")
@@ -156,20 +173,45 @@ fun PuceInfo(titre: String, valeur: String) {
     }
 }
 
-/** Carte bordée, légèrement teintée de bleu (style commun à tous les écrans). */
+/** Carte blanche (§3.3) : rayon 18, ombre douce ; « accent » ajoute un filet bleu, « hero » le dégradé bleu (texte blanc). */
 @Composable
-fun Carte(modifier: Modifier = Modifier, accent: Boolean = false, onClick: (() -> Unit)? = null,
+fun Carte(modifier: Modifier = Modifier, accent: Boolean = false, hero: Boolean = false, onClick: (() -> Unit)? = null,
           content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    val forme = RoundedCornerShape(14.dp)
-    val fond = if (accent) androidx.compose.ui.graphics.Brush.linearGradient(listOf(BleuPale, Color.White))
-               else androidx.compose.ui.graphics.SolidColor(couleurs.surfaceContainer)
+    val forme = RoundedCornerShape(18.dp)
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val presse by interaction.collectIsPressedAsState()
-    val echelle by animateFloatAsState(if (presse) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "presse")
-    Column(modifier.graphicsLayer { scaleX = echelle; scaleY = echelle }.fillMaxWidth().clip(forme).background(fond)
-        .border(1.dp, if (accent) Bleu.copy(alpha = 0.35f) else Bord, forme)
+    val echelle by animateFloatAsState(if (presse) 0.98f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "presse")
+    Column(modifier.graphicsLayer { scaleX = echelle; scaleY = echelle }.fillMaxWidth().ombreCarte().clip(forme)
+        .background(if (hero) DegradeHero else androidx.compose.ui.graphics.SolidColor(Color.White))
+        .let { if (accent && !hero) it.border(1.dp, Bleu.copy(alpha = 0.18f), forme) else it }
         .let { if (onClick != null) it.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick) else it },
         content = content)
+}
+
+/** Libellé de section en capitales espacées (« ACCÈS RAPIDE »). */
+@Composable
+fun LibelleSection(texte: String, modifier: Modifier = Modifier) {
+    Text(texte.uppercase(), modifier, fontSize = 12.sp, color = Discret, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+}
+
+/** Badge pilule de statut (§3.4) : icône + texte, fond et bordure assortis. */
+@Composable
+fun BadgeStatut(texte: String, couleur: Color, fond: Color, bord: Color, icone: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(fond).border(1.dp, bord, RoundedCornerShape(50))
+        .padding(horizontal = 9.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icone != null) { androidx.compose.material3.Icon(icone, null, tint = couleur, modifier = Modifier.size(13.dp)); Spacer(Modifier.width(4.dp)) }
+        Text(texte, color = couleur, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Barre de progression (§3.5) : piste claire, remplissage en dégradé bleu, rouge sous 20 %. */
+@Composable
+fun BarreProgression(p: Double, modifier: Modifier = Modifier, hauteur: Dp = 8.dp) {
+    val v by animateFloatAsState(p.toFloat().coerceIn(0f, 1f), tween(600, easing = FastOutSlowInEasing), label = "prog")
+    Box(modifier.fillMaxWidth().height(hauteur).clip(RoundedCornerShape(50)).background(Bord)) {
+        Box(Modifier.fillMaxWidth(v).height(hauteur).clip(RoundedCornerShape(50))
+            .background(if (p < 0.2) androidx.compose.ui.graphics.SolidColor(Rouge) else DegradeBarre))
+    }
 }
 
 /** Apparition animée (fondu + légère montée), décalée selon la position dans la liste. */
@@ -353,8 +395,16 @@ fun BarreProba(p: Double, modifier: Modifier = Modifier, couleur: Color = Bleu, 
     }
 }
 
+/** Avertissement permanent (§3.6), au-dessus de la navigation sur chaque écran. */
 @Composable
 fun BandeauJeuResponsable(texte: String) {
-    Text(texte, color = Discret, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1,
-        modifier = Modifier.fillMaxWidth().background(couleurs.surface).padding(top = 4.dp))
+    Row(Modifier.fillMaxWidth().background(Fond).padding(horizontal = 14.dp, vertical = 6.dp)
+        .clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF8E1))
+        .border(1.dp, Color(0xFFFBE7A1), RoundedCornerShape(12.dp)).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.WarningAmber, null,
+            tint = Color(0xFF8A6D1A), modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(texte, color = Color(0xFF8A6D1A), fontSize = 11.sp, maxLines = 1)
+    }
 }
