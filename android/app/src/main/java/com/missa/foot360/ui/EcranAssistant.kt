@@ -75,7 +75,7 @@ fun EcranAssistant(etat: EtatApp, vm: AppViewModel, allerAuCombine: () -> Unit) 
             Spacer(Modifier.height(10.dp))
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("Probabilité du combiné proposé : ${pct(pTot, 1)}", fontWeight = FontWeight.Bold, color = Vert, fontSize = 17.sp)
+                    Text("Probabilité du combiné proposé : ${pct(pTot, 1)}", fontWeight = FontWeight.Bold, color = Bleu, fontSize = 17.sp)
                     Text("Cote juste ${cote(coteTot)} · ${proposition.size} sélection(s)", fontSize = 13.sp)
                     Text("Sur 100 combinés comme celui-ci, environ ${"%.0f".format(pTot * 100)} seraient gagnants " +
                         "(fiabilité vérifiée sur 20 000 combinés de test).", fontSize = 11.sp)

@@ -44,7 +44,7 @@ data class EtatApp(
 
 /** Niveau de risque d'une probabilité (sélection ou ticket). */
 fun risque(p: Double): Pair<String, androidx.compose.ui.graphics.Color> = when {
-    p >= 0.75 -> "Faible" to Vert
+    p >= 0.75 -> "Faible" to Succes
     p >= 0.55 -> "Modéré" to Or
     p >= 0.35 -> "Élevé" to Orange
     else -> "Très élevé" to Rouge

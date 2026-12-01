@@ -19,6 +19,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Groups
@@ -76,7 +77,7 @@ import com.missa.foot360.ui.EcranExperts
 import com.missa.foot360.ui.EcranMatchs
 import com.missa.foot360.ui.EcranReglages
 import com.missa.foot360.ui.MissaTheme
-import com.missa.foot360.ui.Vert
+import com.missa.foot360.ui.Bleu
 import com.missa.foot360.ui.Discret
 
 class MainActivity : ComponentActivity() {
@@ -125,21 +126,27 @@ fun Application(vm: AppViewModel) {
             SnackbarHost(snack) { d ->
                 androidx.compose.material3.Snackbar(
                     modifier = Modifier.padding(horizontal = 12.dp)
-                        .border(1.dp, com.missa.foot360.ui.Vert.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                        .border(1.dp, com.missa.foot360.ui.Bleu.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                    containerColor = androidx.compose.ui.graphics.Color(0xFF12261A), contentColor = androidx.compose.ui.graphics.Color(0xFFEDF5EF),
+                    containerColor = com.missa.foot360.ui.Encre, contentColor = androidx.compose.ui.graphics.Color.White,
                 ) { Text("✓  " + d.visuals.message, fontSize = 13.sp) }
             }
         },
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(androidx.compose.ui.text.buildAnnotatedString {
-                            append("MISSA FOOT ")
-                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Vert)); append("360"); pop()
-                        }, fontWeight = FontWeight.Bold, fontSize = 19.sp, letterSpacing = 0.5.sp)
-                        Text("ANALYSE FOOTBALL INTELLIGENTE", fontSize = 9.sp, color = Discret, letterSpacing = 1.2.sp)
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        androidx.compose.foundation.Image(
+                            androidx.compose.ui.res.painterResource(R.drawable.logo), "MISSA FOOT 360",
+                            modifier = Modifier.height(42.dp).padding(end = 10.dp))
+                        Column {
+                            Text(androidx.compose.ui.text.buildAnnotatedString {
+                                append("MISSA FOOT ")
+                                pushStyle(androidx.compose.ui.text.SpanStyle(color = Bleu)); append("360"); pop()
+                            }, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                fontSize = 19.sp, letterSpacing = 0.5.sp)
+                            Text("ANALYSE FOOTBALL INTELLIGENTE", fontSize = 9.sp, color = Discret, letterSpacing = 1.2.sp)
+                        }
                     }
                 },
                 navigationIcon = {
@@ -153,7 +160,7 @@ fun Application(vm: AppViewModel) {
                     val angle by rotation.animateFloat(0f, 360f,
                         infiniteRepeatable(tween(900, easing = LinearEasing)), label = "angle")
                     IconButton(onClick = { vm.actualiser() }) {
-                        Icon(Icons.Default.Refresh, "Actualiser", tint = Vert,
+                        Icon(Icons.Default.Refresh, "Actualiser", tint = Bleu,
                             modifier = if (etat.actualisation) Modifier.graphicsLayer { rotationZ = angle } else Modifier)
                     }
                     IconButton(onClick = { if (route != "reglages") nav.navigate("reglages") }) {

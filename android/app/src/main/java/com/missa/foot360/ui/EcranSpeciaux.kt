@@ -80,7 +80,7 @@ fun CarteTicketSpecial(t: TicketSpecial, etat: EtatApp, vm: AppViewModel, detail
                         Text("${m?.domicile ?: s.domicile} – ${m?.exterieur ?: s.exterieur}", fontSize = 12.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(s.libelle.ifBlank { vm.libelleComplet(s.code) }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            color = Vert, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            color = Bleu, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         s.cote?.let { Text(cote(it), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
@@ -122,7 +122,7 @@ fun EcranContact(etat: EtatApp) {
                         Text(nom, fontWeight = FontWeight.Bold)
                         Text(valeur, fontSize = 12.sp, color = Discret)
                     }
-                    Text("›", fontSize = 22.sp, color = Vert)
+                    Text("›", fontSize = 22.sp, color = Bleu)
                 }
             }
         }

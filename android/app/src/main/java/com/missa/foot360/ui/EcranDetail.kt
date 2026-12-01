@@ -142,7 +142,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
             Carte(Modifier.padding(horizontal = 12.dp, vertical = 5.dp).apparition(rang)) {
                 Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(gm.titre, fontWeight = FontWeight.Bold, color = Vert, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                    Text(gm.titre, fontWeight = FontWeight.Bold, color = Bleu, modifier = Modifier.weight(1f), fontSize = 14.sp)
                     Text("${gm.options.size} options", fontSize = 10.sp, color = Discret)
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -157,7 +157,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
                     val sel = etat.combi.any { it.matchId == m.id && it.code == o.code }
                     val hist = p?.let { tauxHistorique(etat.pronostics.fiabilite, familleFiabilite(o.code), it) }
                     HorizontalDivider(color = Bord)
-                    Row(Modifier.fillMaxWidth().background(if (sel) VertFonce else Color.Transparent)
+                    Row(Modifier.fillMaxWidth().background(if (sel) BleuPale else Color.Transparent)
                         .clickable { vm.basculer(m, o.code, "${gm.titre} : ${o.libelle}") }
                         .padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(o.libelle, fontSize = 13.sp, modifier = Modifier.weight(1f),
@@ -180,7 +180,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
         }
         item {
             Column(Modifier.padding(16.dp)) {
-                Text("Pronostiqueurs", fontWeight = FontWeight.Bold, color = Vert)
+                Text("Pronostiqueurs", fontWeight = FontWeight.Bold, color = Bleu)
                 if (m.pronostiqueurs.isEmpty()) Text("Aucun pronostic d'expert enregistré pour ce match.", fontSize = 12.sp)
                 m.pronostiqueurs.forEach { a ->
                     Text("${a.pronostiqueur} : ${a.selection} @ ${cote(a.cote)} — ${a.statut} (effet ${signe(a.ajustement)})", fontSize = 12.sp)
@@ -227,7 +227,7 @@ private fun Curseur(titre: String, valeur: Double, changer: (Double) -> Unit) {
 private fun OngletApercu(m: Match, etat: EtatApp, vm: AppViewModel) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Résultat du match", fontWeight = FontWeight.Bold, color = Vert, modifier = Modifier.weight(1f))
+            Text("Résultat du match", fontWeight = FontWeight.Bold, color = Bleu, modifier = Modifier.weight(1f))
             Text("touchez pour ajouter", fontSize = 10.sp, color = Discret)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,14 +237,14 @@ private fun OngletApercu(m: Match, etat: EtatApp, vm: AppViewModel) {
                     Modifier.weight(1f), sousTitre = if (c == "N") "N" else c) { vm.basculer(m, code, vm.libelleComplet(code)) }
             }
         }
-        Text("Paris clés", fontWeight = FontWeight.Bold, color = Vert, modifier = Modifier.padding(top = 6.dp))
+        Text("Paris clés", fontWeight = FontWeight.Bold, color = Bleu, modifier = Modifier.padding(top = 6.dp))
         listOf("DC:1N", "DC:N2", "DC:12", "OU:1.5:plus", "OU:2.5:plus", "OU:3.5:moins", "BTTS:oui", "BTTS:non").forEach { code ->
             val p = vm.proba(m.id, code) ?: return@forEach
             val (r, c) = risque(p)
             val sel = etat.combi.any { it.matchId == m.id && it.code == code }
-            val fond by androidx.compose.animation.animateColorAsState(if (sel) VertFonce else couleurs.surfaceContainer, label = "cle")
+            val fond by androidx.compose.animation.animateColorAsState(if (sel) BleuPale else couleurs.surfaceContainer, label = "cle")
             Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).background(fond)
-                .border(1.dp, if (sel) Vert.copy(alpha = 0.6f) else Bord, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                .border(1.dp, if (sel) Bleu.copy(alpha = 0.6f) else Bord, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
                 .clickable { vm.basculer(m, code, vm.libelleComplet(code)) }.padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -262,7 +262,7 @@ private fun OngletApercu(m: Match, etat: EtatApp, vm: AppViewModel) {
         }
         // Pourquoi ce pronostic ?
         val a = m.analyse
-        Text("Pourquoi ce pronostic ?", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Pourquoi ce pronostic ?", fontWeight = FontWeight.Bold, color = Bleu)
         val noms = mapOf("marche_ouv" to "Cotes du marché (consensus des bookmakers, marge retirée)",
             "dixon_coles" to "Modèle des buts (attaque/défense sur 3 saisons)", "elo" to "Classement Elo (résultats récents)")
         a.sources.forEach { (k, v) ->
@@ -284,9 +284,9 @@ private fun OngletApercu(m: Match, etat: EtatApp, vm: AppViewModel) {
 @Composable
 private fun RepartitionBarre(p: List<Double>) {
     Row(Modifier.fillMaxWidth().height(18.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))) {
-        listOf(Vert to p[0], Color(0xFF8A9A90) to p[1], Or to p[2]).forEach { (c, v) ->
+        listOf(Bleu to p[0], Gris to p[1], Encre to p[2]).forEach { (c, v) ->
             if (v > 0.01) Box(Modifier.weight(v.toFloat()).fillMaxHeight().background(c), contentAlignment = Alignment.Center) {
-                if (v > 0.12) Text(pct(v, 0), fontSize = 10.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                if (v > 0.12) Text(pct(v, 0), fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -300,9 +300,9 @@ private fun OngletForme(m: Match) {
             Text("Pas d'historique disponible pour cette compétition (coupes, sélections…).", fontSize = 12.sp)
         listOf(Triple(m.domicile, a.forme_dom, a.stats_dom), Triple(m.exterieur, a.forme_ext, a.stats_ext)).forEach { (eq, f, st) ->
             if (f.isEmpty()) return@forEach
-            Text(eq, fontWeight = FontWeight.Bold, color = Vert)
+            Text(eq, fontWeight = FontWeight.Bold, color = Bleu)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                f.forEach { x -> Badge(x.res, when (x.res) { "V" -> Vert; "N" -> Color(0xFF8A9A90); else -> Rouge }) }
+                f.forEach { x -> Badge(x.res, when (x.res) { "V" -> Succes; "N" -> Gris; else -> Rouge }) }
                 Text("  (du plus récent au plus ancien)", fontSize = 10.sp)
             }
             f.forEach { x ->
@@ -324,7 +324,7 @@ private fun OngletForme(m: Match) {
 private fun OngletFaceAFace(m: Match) {
     val c = m.analyse.confrontations
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Dernières confrontations", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Dernières confrontations", fontWeight = FontWeight.Bold, color = Bleu)
         if (c.isEmpty()) Text("Aucune confrontation dans l'historique disponible (3 dernières saisons).", fontSize = 12.sp)
         c.forEach { x ->
             Row {
@@ -345,19 +345,19 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
     val tous = mat.indices.flatMap { i -> mat[i].indices.map { k -> Triple(i, k, mat[i][k]) } }.sortedByDescending { it.third }
     val max = tous.firstOrNull()?.third ?: 1.0
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Scores les plus probables", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Scores les plus probables", fontWeight = FontWeight.Bold, color = Bleu)
         tous.take(8).forEach { (i, k, p) ->
             val code = "CS:$i-$k"
             val existe = etat.pronostics.catalogue.any { g -> g.options.any { it.code == code } }
             val sel = etat.combi.any { it.matchId == m.id && it.code == code }
             Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .background(if (sel) VertFonce else Color.Transparent)
+                .background(if (sel) BleuPale else Color.Transparent)
                 .let { if (existe) it.clickable { vm.basculer(m, code, vm.libelleComplet(code)) } else it }
                 .padding(vertical = 3.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("$i – $k", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(52.dp))
                 Box(Modifier.weight(1f).height(10.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp))
                     .background(couleurs.surfaceVariant)) {
-                    Box(Modifier.fillMaxWidth((p / max).toFloat()).height(10.dp).background(Vert.copy(alpha = 0.85f)))
+                    Box(Modifier.fillMaxWidth((p / max).toFloat()).height(10.dp).background(Bleu.copy(alpha = 0.85f)))
                 }
                 Text(pct(p, 1), fontSize = 12.sp, modifier = Modifier.width(58.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 Text("cote ${cote(1 / p)}", fontSize = 11.sp, color = Discret, modifier = Modifier.width(72.dp),
@@ -366,7 +366,7 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text("Grille des scores (${m.domicile} en lignes, ${m.exterieur} en colonnes)", fontWeight = FontWeight.Bold, color = Vert, fontSize = 13.sp)
+        Text("Grille des scores (${m.domicile} en lignes, ${m.exterieur} en colonnes)", fontWeight = FontWeight.Bold, color = Bleu, fontSize = 13.sp)
         Row { Spacer(Modifier.width(26.dp)); (0 until n).forEach { k -> Text("$k", Modifier.weight(1f), fontSize = 11.sp, color = Discret,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
         (0 until n).forEach { i ->
@@ -376,9 +376,9 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
                     val p = mat[i][k]
                     val a = (p / max).toFloat().coerceIn(0f, 1f)
                     Box(Modifier.weight(1f).padding(1.dp).height(30.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
-                        .background(Vert.copy(alpha = 0.06f + 0.7f * a)), contentAlignment = Alignment.Center) {
+                        .background(Bleu.copy(alpha = 0.06f + 0.7f * a)), contentAlignment = Alignment.Center) {
                         Text(if (p >= 0.005) "%.0f".format(p * 100) else "·", fontSize = 10.sp,
-                            color = if (a > 0.55f) Color.Black else couleurs.onSurface, fontWeight = FontWeight.SemiBold)
+                            color = if (a > 0.55f) Color.White else couleurs.onSurface, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -391,7 +391,7 @@ private fun OngletScores(m: Match, etat: EtatApp, vm: AppViewModel) {
 @Composable
 private fun OngletCompos() {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Compositions et absences", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Compositions et absences", fontWeight = FontWeight.Bold, color = Bleu)
         Text("Bientôt disponible : il faut brancher une source de données spécialisée (Sportmonks ou API-Football). " +
             "En attendant, si vous connaissez une absence importante, utilisez « Moduler le match » : par exemple, " +
             "buteur principal absent ≈ attaque −10 à −15 %.", fontSize = 12.sp)

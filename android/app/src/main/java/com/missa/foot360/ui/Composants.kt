@@ -32,7 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,33 +44,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-// Charte « vert néon sur charbon » (reprise et harmonisée avec la version web)
-val Vert = Color(0xFF2CE083)
-val VertFonce = Color(0xFF0B3A20)
-val Or = Color(0xFFF4BD45)
-val Rouge = Color(0xFFFF6F6F)
-val Orange = Color(0xFFF59A4A)
-val Discret = Color(0xFF9AB0A1)
-val Bord = Color(0x18FFFFFF)
+// Charte claire reprise du logo : fond blanc, bleu « 360 » pour l'accent, noir et gris pour le texte.
+val Bleu = Color(0xFF1556E0)        // accent principal (lisible en texte sur fond blanc)
+val BleuVif = Color(0xFF2F7BFF)     // reflets, dégradés
+val BleuPale = Color(0xFFE8F0FF)    // fonds teintés de bleu
+val BleuNuit = Color(0xFF0B2E86)
+val Encre = Color(0xFF0F172A)       // noir du logo, texte principal
+val Gris = Color(0xFF94A3B8)
+val Succes = Color(0xFF15A34A)      // gagné, valeur positive
+val Or = Color(0xFFC08400)
+val Rouge = Color(0xFFDC2626)
+val Orange = Color(0xFFE8710F)
+val Discret = Color(0xFF64748B)
+val Bord = Color(0xFFE2E8F0)
 
-val couleurs = darkColorScheme(
-    primary = Vert, onPrimary = Color(0xFF04140B), primaryContainer = VertFonce, onPrimaryContainer = Vert,
-    secondary = Or, secondaryContainer = VertFonce, onSecondaryContainer = Vert,
-    background = Color(0xFF060E09), onBackground = Color(0xFFEDF5EF),
-    surface = Color(0xFF0A1610), onSurface = Color(0xFFEDF5EF),
-    surfaceVariant = Color(0xFF1E2D24), onSurfaceVariant = Discret,
-    surfaceContainerLowest = Color(0xFF07110B), surfaceContainerLow = Color(0xFF0E1913),
-    surfaceContainer = Color(0xFF111D16), surfaceContainerHigh = Color(0xFF14211A),
-    surfaceContainerHighest = Color(0xFF17241C), surfaceTint = Vert,
-    outline = Color(0x29FFFFFF), outlineVariant = Bord, error = Rouge,
+val couleurs = lightColorScheme(
+    primary = Bleu, onPrimary = Color.White, primaryContainer = BleuPale, onPrimaryContainer = BleuNuit,
+    secondary = Encre, onSecondary = Color.White, secondaryContainer = BleuPale, onSecondaryContainer = BleuNuit,
+    background = Color(0xFFF4F6FA), onBackground = Encre,
+    surface = Color.White, onSurface = Encre,
+    surfaceVariant = Color(0xFFEDF1F7), onSurfaceVariant = Discret,
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8FAFC),
+    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF1F5F9),
+    surfaceContainerHighest = Color(0xFFEDF1F7), surfaceTint = Color.White,
+    outline = Color(0xFFCBD5E1), outlineVariant = Bord, error = Rouge,
 )
 
 /** Devise affichée pour les mises et les gains (réglable dans Profil → Réglages). */
 var devise by androidx.compose.runtime.mutableStateOf("FCFA")
 
-/** Petit titre de section en capitales vertes (« TABLEAU DE BORD »). */
+/** Petit titre de section en capitales bleues (« TABLEAU DE BORD »). */
 @Composable
-fun Surtitre(texte: String, couleur: Color = Vert) {
+fun Surtitre(texte: String, couleur: Color = Bleu) {
     Text(texte.uppercase(), fontSize = 10.sp, color = couleur, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
 }
 
@@ -93,18 +98,18 @@ fun PuceInfo(titre: String, valeur: String) {
     }
 }
 
-/** Carte bordée, légèrement teintée de vert (style commun à tous les écrans). */
+/** Carte bordée, légèrement teintée de bleu (style commun à tous les écrans). */
 @Composable
 fun Carte(modifier: Modifier = Modifier, accent: Boolean = false, onClick: (() -> Unit)? = null,
           content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val forme = RoundedCornerShape(14.dp)
-    val fond = if (accent) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF0F3121), Color(0xFF0D1A13)))
+    val fond = if (accent) androidx.compose.ui.graphics.Brush.linearGradient(listOf(BleuPale, Color.White))
                else androidx.compose.ui.graphics.SolidColor(couleurs.surfaceContainer)
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val presse by interaction.collectIsPressedAsState()
     val echelle by animateFloatAsState(if (presse) 0.97f else 1f, spring(dampingRatio = 0.6f, stiffness = 600f), label = "presse")
     Column(modifier.graphicsLayer { scaleX = echelle; scaleY = echelle }.fillMaxWidth().clip(forme).background(fond)
-        .border(1.dp, if (accent) Vert.copy(alpha = 0.25f) else Bord, forme)
+        .border(1.dp, if (accent) Bleu.copy(alpha = 0.35f) else Bord, forme)
         .let { if (onClick != null) it.clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), onClick = onClick) else it },
         content = content)
 }
@@ -121,7 +126,7 @@ fun Modifier.apparition(rang: Int = 0): Modifier = composed {
 
 /** Nombre qui défile de 0 jusqu'à sa valeur (indicateurs). */
 @Composable
-fun NombreAnime(cible: Int, suffixe: String = "", taille: TextUnit = 20.sp, couleur: Color = Vert) {
+fun NombreAnime(cible: Int, suffixe: String = "", taille: TextUnit = 20.sp, couleur: Color = Bleu) {
     val a = remember { Animatable(0f) }
     LaunchedEffect(cible) { a.animateTo(cible.toFloat(), tween(900, easing = FastOutSlowInEasing)) }
     Text("${a.value.toInt()}$suffixe", fontSize = taille, fontWeight = FontWeight.Bold, color = couleur, maxLines = 1)
@@ -129,7 +134,7 @@ fun NombreAnime(cible: Int, suffixe: String = "", taille: TextUnit = 20.sp, coul
 
 /** Point lumineux qui pulse (« en ligne »). */
 @Composable
-fun PointPulse(couleur: Color = Vert) {
+fun PointPulse(couleur: Color = Bleu) {
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "pulse")
     val a by t.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(900),
         androidx.compose.animation.core.RepeatMode.Reverse), label = "pulseA")
@@ -155,7 +160,7 @@ fun ListeSquelette() {
     }
 }
 
-private val TEINTES = listOf(0xFF2CE083, 0xFF4EA8FF, 0xFFF4BD45, 0xFFFF6F6F, 0xFFB98CFF, 0xFF3DD6D0, 0xFFF59A4A, 0xFFE86FB8)
+private val TEINTES = listOf(0xFF1556E0, 0xFF15A34A, 0xFFC08400, 0xFFDC2626, 0xFF7C3AED, 0xFF0E9AA7, 0xFFE8710F, 0xFFDB2777)
 
 /** Logo de l'équipe ; à défaut, écusson aux initiales dans une couleur propre à l'équipe. */
 @Composable
@@ -192,7 +197,7 @@ fun montant(v: Double): String = String.format(Locale.FRANCE, "%,.0f", v).replac
 fun signe(v: Double?): String = if (v == null) "—" else String.format(Locale.FRANCE, "%+.1f %%", v * 100)
 
 @Composable
-fun Badge(texte: String, fond: Color, couleurTexte: Color = Color.Black) {
+fun Badge(texte: String, fond: Color, couleurTexte: Color = Color.White) {
     Text(
         texte, color = couleurTexte, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(fond)
@@ -213,8 +218,8 @@ fun PourcentageAnime(
         fontWeight = if (gras) FontWeight.Bold else FontWeight.Normal, textAlign = alignement)
 }
 
-/** Couleur selon la probabilité : vert ≥ 50 %, or ≥ 20 %, rouge en dessous. */
-fun couleurProba(p: Double): Color = if (p >= 0.5) Vert else if (p >= 0.2) Or else Rouge
+/** Couleur selon la probabilité : vert (Succes) ≥ 50 %, or ≥ 20 %, rouge en dessous. */
+fun couleurProba(p: Double): Color = if (p >= 0.5) Succes else if (p >= 0.2) Or else Rouge
 
 /** Tuile de sélection compacte (libellé + probabilité) ; surlignée si elle est dans le ticket. */
 @Composable
@@ -222,15 +227,15 @@ fun BoutonSelection(
     titre: String, proba: Double?, selectionne: Boolean, modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val fond by animateColorAsState(if (selectionne) Vert else MaterialTheme.colorScheme.surfaceVariant,
+    val fond by animateColorAsState(if (selectionne) Bleu else MaterialTheme.colorScheme.surfaceVariant,
         tween(250), label = "fond")
-    val texte by animateColorAsState(if (selectionne) Color.Black else MaterialTheme.colorScheme.onSurface,
+    val texte by animateColorAsState(if (selectionne) Color.White else MaterialTheme.colorScheme.onSurface,
         tween(250), label = "texte")
     val echelle by animateFloatAsState(if (selectionne) 1.04f else 1f, spring(dampingRatio = 0.5f), label = "echelle")
     Column(
         modifier.graphicsLayer { scaleX = echelle; scaleY = echelle }
             .clip(RoundedCornerShape(8.dp)).background(fond)
-            .border(1.dp, if (selectionne) Vert else Vert.copy(alpha = 0.18f), RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+            .border(1.dp, if (selectionne) Bleu else Bleu.copy(alpha = 0.18f), RoundedCornerShape(8.dp)).clickable(onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -239,14 +244,14 @@ fun BoutonSelection(
     }
 }
 
-/** Petit bouton « + Ajouter » / « ✓ Ajouté » (vert bordé, plein quand la sélection est au ticket). */
+/** Petit bouton « + Ajouter » / « ✓ Ajouté » (bleu bordé, plein quand la sélection est au ticket). */
 @Composable
 fun BoutonAjouter(dans: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val fond by animateColorAsState(if (dans) Vert else VertFonce.copy(alpha = 0.6f), tween(250), label = "fondAjout")
-    Text(if (dans) "✓ Ajouté" else "+ Ajouter", color = if (dans) Color(0xFF04140B) else Vert, fontSize = 12.sp,
+    val fond by animateColorAsState(if (dans) Bleu else BleuPale, tween(250), label = "fondAjout")
+    Text(if (dans) "✓ Ajouté" else "+ Ajouter", color = if (dans) Color.White else Bleu, fontSize = 12.sp,
         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
         modifier = modifier.clip(RoundedCornerShape(9.dp)).background(fond)
-            .border(1.dp, Vert.copy(alpha = 0.4f), RoundedCornerShape(9.dp)).clickable(onClick = onClick)
+            .border(1.dp, Bleu.copy(alpha = 0.4f), RoundedCornerShape(9.dp)).clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp))
 }
 
@@ -254,18 +259,18 @@ fun BoutonAjouter(dans: Boolean, modifier: Modifier = Modifier, onClick: () -> U
 @Composable
 fun TuileChoix(titre: String, proba: Double?, selectionne: Boolean, modifier: Modifier = Modifier,
                sousTitre: String? = null, onClick: () -> Unit) {
-    val fond by animateColorAsState(if (selectionne) Vert else couleurs.surfaceContainerHighest, tween(250), label = "tFond")
-    val texte by animateColorAsState(if (selectionne) Color(0xFF04140B) else couleurs.onSurface, tween(250), label = "tTexte")
+    val fond by animateColorAsState(if (selectionne) Bleu else couleurs.surfaceContainerHighest, tween(250), label = "tFond")
+    val texte by animateColorAsState(if (selectionne) Color.White else couleurs.onSurface, tween(250), label = "tTexte")
     val echelle by animateFloatAsState(if (selectionne) 1.03f else 1f, spring(dampingRatio = 0.5f), label = "tEch")
     Box(modifier.graphicsLayer { scaleX = echelle; scaleY = echelle }.clip(RoundedCornerShape(12.dp)).background(fond)
-        .border(1.dp, if (selectionne) Vert else Vert.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+        .border(1.dp, if (selectionne) Bleu else Bleu.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
         .clickable(onClick = onClick)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             PourcentageAnime(proba, taille = 22.sp, couleur = if (selectionne) texte else couleurProba(proba ?: 0.0))
             Text(titre, color = texte, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
             if (sousTitre != null) Text(sousTitre, color = texte.copy(alpha = 0.7f), fontSize = 10.sp, maxLines = 1)
         }
-        Text(if (selectionne) "✓" else "+", color = if (selectionne) texte else Vert, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        Text(if (selectionne) "✓" else "+", color = if (selectionne) texte else Bleu, fontWeight = FontWeight.Bold, fontSize = 13.sp,
             modifier = Modifier.align(Alignment.TopEnd).padding(horizontal = 7.dp, vertical = 3.dp))
     }
 }
@@ -273,15 +278,15 @@ fun TuileChoix(titre: String, proba: Double?, selectionne: Boolean, modifier: Mo
 /** Petit carré « + » / « ✓ » en bout de ligne : signale qu'une ligne s'ajoute au ticket. */
 @Composable
 fun SigneAjout(selectionne: Boolean) {
-    Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(if (selectionne) Vert else VertFonce)
-        .border(1.dp, Vert.copy(alpha = 0.4f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-        Text(if (selectionne) "✓" else "+", color = if (selectionne) Color(0xFF04140B) else Vert, fontWeight = FontWeight.Bold)
+    Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(if (selectionne) Bleu else BleuPale)
+        .border(1.dp, Bleu.copy(alpha = 0.4f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        Text(if (selectionne) "✓" else "+", color = if (selectionne) Color.White else Bleu, fontWeight = FontWeight.Bold)
     }
 }
 
 /** Barre de probabilité animée. */
 @Composable
-fun BarreProba(p: Double, modifier: Modifier = Modifier, couleur: Color = Vert, hauteur: Dp = 4.dp) {
+fun BarreProba(p: Double, modifier: Modifier = Modifier, couleur: Color = Bleu, hauteur: Dp = 4.dp) {
     val v by animateFloatAsState(p.toFloat().coerceIn(0f, 1f), tween(450, easing = FastOutSlowInEasing), label = "barre")
     val c by animateColorAsState(couleur, tween(300), label = "couleur")
     Box(modifier.fillMaxWidth().height(hauteur).clip(RoundedCornerShape(hauteur / 2))
@@ -293,7 +298,7 @@ fun BarreProba(p: Double, modifier: Modifier = Modifier, couleur: Color = Vert, 
 @Composable
 fun BandeauJeuResponsable(texte: String) {
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF1C1708)).padding(6.dp),
+        Modifier.fillMaxWidth().background(Color(0xFFFFF6DB)).padding(6.dp),
         horizontalArrangement = Arrangement.Center,
     ) {
         Text("⚠ $texte", color = Or, fontSize = 11.sp, textAlign = TextAlign.Center)

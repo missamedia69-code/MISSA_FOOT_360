@@ -65,7 +65,7 @@ fun EcranValue(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text("${m?.date?.split("-")?.reversed()?.joinToString("/") ?: ""} ${m?.heure ?: ""} · ${v.championnat}", fontSize = 11.sp)
                         Text("${v.domicile} - ${v.exterieur}", fontSize = 13.sp)
-                        Text(v.libelle, fontWeight = FontWeight.Bold, color = Vert)
+                        Text(v.libelle, fontWeight = FontWeight.Bold, color = Bleu)
                         Text("Probabilité ${pct(v.proba)} · cote juste ${cote(v.cote_juste)}", fontSize = 12.sp)
                         Text("Meilleure cote ${cote(v.meilleure_cote)}${v.bookmaker?.let { " chez $it" } ?: ""} · valeur ${signe(v.valeur_brute)}",
                             fontSize = 12.sp, color = Or)
@@ -98,7 +98,7 @@ private fun BilanValue(etat: EtatApp) {
             Text("${s.publies} publiés · ${s.regles} joués · ${s.en_attente} en attente", fontSize = 12.sp)
             if (s.clv_moyen != null) Text("Valeur contre la cote de clôture (CLV) : ${signe(s.clv_moyen)} en moyenne" +
                 (s.clv_positif?.let { " · ${pct(it, 0)} battent la clôture" } ?: ""), fontSize = 12.sp,
-                color = if (s.clv_moyen > 0) Vert else Rouge)
+                color = if (s.clv_moyen > 0) Succes else Rouge)
             if (s.rendement != null) Text("Rendement réel à mise égale : ${signe(s.rendement)} (réussite ${pct(s.reussite, 0)})",
                 fontSize = 12.sp)
             if (s.regles < 200) Text("Échantillon encore petit : le CLV est l'indicateur fiable ; le rendement dépend " +

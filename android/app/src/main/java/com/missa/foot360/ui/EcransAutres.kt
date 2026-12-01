@@ -80,7 +80,7 @@ fun EcranExperts(etat: EtatApp) {
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(e.nom, fontWeight = FontWeight.Bold)
-                    Text(e.statut, color = if (e.ajustement > 0) Vert else Or, fontSize = 13.sp)
+                    Text(e.statut, color = if (e.ajustement > 0) Succes else Or, fontSize = 13.sp)
                     Text("${e.n} pronostics · CLV moyen ${signe(e.clv_moyen)} · t-score ${"%.2f".format(e.t_score)}" +
                         " · battent la clôture : ${pct(e.pct_battu, 0)}", fontSize = 12.sp)
                     Text("Effet sur les probabilités : ${signe(e.ajustement)}", fontSize = 12.sp)
@@ -104,7 +104,7 @@ fun EcranReglages(vm: AppViewModel, etat: EtatApp) {
         Text(if (etat.horsLigne) "État : hors ligne (données de démonstration)${etat.erreur?.let { " — $it" } ?: ""}"
             else "État : connecté — pronostics générés le ${etat.pronostics.genere_le}", fontSize = 12.sp)
         Spacer(Modifier.height(20.dp))
-        Text("Devise et mise", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Devise et mise", fontWeight = FontWeight.Bold, color = Bleu)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("FCFA", "€", "$", "").forEach { d ->
                 androidx.compose.material3.FilterChip(selected = devise == d, onClick = { vm.changerDevise(d) },
@@ -119,7 +119,7 @@ fun EcranReglages(vm: AppViewModel, etat: EtatApp) {
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(20.dp))
-        Text("Règles du ticket", fontWeight = FontWeight.Bold, color = Vert)
+        Text("Règles du ticket", fontWeight = FontWeight.Bold, color = Bleu)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Une seule sélection par match", fontSize = 14.sp)

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 fun BarreCombi(etat: EtatApp, ouvrir: () -> Unit) {
     val r = etat.resultat ?: return
     Row(
-        Modifier.fillMaxWidth().background(VertFonce).clickable(onClick = ouvrir)
+        Modifier.fillMaxWidth().background(BleuPale).clickable(onClick = ouvrir)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -51,9 +51,9 @@ fun BarreCombi(etat: EtatApp, ouvrir: () -> Unit) {
             if (r.proba == 0.0) Text("Sélections incompatibles (probabilité nulle)",
                 fontWeight = FontWeight.Bold, color = Rouge)
             else Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Réussite ", fontWeight = FontWeight.Bold, color = Vert)
+                Text("Réussite ", fontWeight = FontWeight.Bold, color = Bleu)
                 PourcentageAnime(r.proba, dec = 1, taille = 16.sp, couleur = couleurProba(r.proba))
-                Text("  ·  " + (r.coteBookmaker?.let { c -> "cote ${cote(c)}" } ?: "cote juste ${cote(r.coteJuste)}"), fontWeight = FontWeight.Bold, color = Vert,
+                Text("  ·  " + (r.coteBookmaker?.let { c -> "cote ${cote(c)}" } ?: "cote juste ${cote(r.coteJuste)}"), fontWeight = FontWeight.Bold, color = Bleu,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             if (r.proba > 0) BarreProba(r.proba, Modifier.padding(top = 4.dp), couleurProba(r.proba), 3.dp)
@@ -109,11 +109,11 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                     val m = etat.mise
                     if (m != null && r.coteBookmaker != null) {
                         val gain = m * r.coteBookmaker * (1 + etat.bonus)
-                        Ligne("Gain potentiel (si gagné)", montant(gain), Vert)
+                        Ligne("Gain potentiel (si gagné)", montant(gain), Succes)
                         Ligne("Gain moyen attendu", (if (gain * r.proba - m >= 0) "+" else "") + montant(gain * r.proba - m),
-                            if (gain * r.proba - m >= 0) Vert else Rouge)
+                            if (gain * r.proba - m >= 0) Succes else Rouge)
                     }
-                    r.valeurAttendue?.let { Ligne("Valeur du ticket", signe(it), if (it > 0) Vert else Rouge) }
+                    r.valeurAttendue?.let { Ligne("Valeur du ticket", signe(it), if (it > 0) Succes else Rouge) }
                     if (r.proba < 0.05 && r.proba > 0) Text("Ticket très improbable (moins de 1 chance sur 20).",
                         fontSize = 12.sp, color = Rouge)
                     if (r.proba == 0.0) Text("Sélections incompatibles entre elles.", fontSize = 12.sp, color = Rouge)
@@ -134,7 +134,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         Surtitre("Mise recommandée (Kelly)")
                         Text(if (k > 0) "Ce ticket a une valeur positive : misez au plus ${pct(k, 1)} de votre capital de jeu" + "."
                              else "Valeur négative : le moteur ne recommande aucune mise sur ce ticket. Jouez-le seulement pour le plaisir, avec une petite somme.",
-                            fontSize = 12.sp, color = if (k > 0) Vert else Discret)
+                            fontSize = 12.sp, color = if (k > 0) Succes else Discret)
                         Text("Calcul : quart de Kelly, plafonné à 5 % du capital. Ne poursuivez jamais une perte.", fontSize = 10.sp, color = Discret)
                     }
                 }
@@ -173,7 +173,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         Text(s.libelle, fontWeight = FontWeight.Bold)
                         val p = vm.proba(s.matchId, s.code)
                         Text("Probabilité seule : ${pct(p)} · cote juste ${cote(p?.let { if (it > 0) 1 / it else null })}",
-                            fontSize = 12.sp, color = Vert)
+                            fontSize = 12.sp, color = Bleu)
                     }
                     var texte by remember(s.matchId, s.code) { mutableStateOf(s.cote?.let { cote(it) } ?: "") }
                     OutlinedTextField(

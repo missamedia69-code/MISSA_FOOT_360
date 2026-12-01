@@ -128,7 +128,7 @@ fun EcranMatchs(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit) {
                         .clickable { replies[champ.code] = !replie }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(champ.nom, fontWeight = FontWeight.Bold, color = Vert, modifier = Modifier.weight(1f))
+                    Text(champ.nom, fontWeight = FontWeight.Bold, color = Bleu, modifier = Modifier.weight(1f))
                     Text("${matchs.size} match${if (matchs.size > 1) "s" else ""}", fontSize = 12.sp, color = Discret)
                     Icon(if (replie) Icons.Default.ExpandMore else Icons.Default.ExpandLess, null)
                 }
@@ -173,15 +173,15 @@ fun CarteMatch(m: Match, vm: AppViewModel, etat: EtatApp, ouvrir: () -> Unit) {
                         }
                     }
                 }
-                if (m.selections_value.isNotEmpty()) Pastille("VALUE", Vert, taille = 10.sp)
+                if (m.selections_value.isNotEmpty()) Pastille("VALUE", Bleu, taille = 10.sp)
             }
             // Pronostic du moteur, en clair
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Pronostic : ", fontSize = 12.sp)
-                Text(texteProno, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Vert,
+                Text(texteProno, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Bleu,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(" · ", fontSize = 12.sp)
-                PourcentageAnime(pProno, taille = 12.sp, couleur = Vert)
+                PourcentageAnime(pProno, taille = 12.sp, couleur = Bleu)
                 Text("  ·  score ${m.score_probable}", fontSize = 11.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -212,7 +212,7 @@ fun CarteMatch(m: Match, vm: AppViewModel, etat: EtatApp, ouvrir: () -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 Text("Tous les paris (${etat.pronostics.catalogue.sumOf { it.options.size }}) ›",
-                    fontSize = 11.sp, color = Vert, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = ouvrir))
+                    fontSize = 11.sp, color = Bleu, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = ouvrir))
             }
         }
     }

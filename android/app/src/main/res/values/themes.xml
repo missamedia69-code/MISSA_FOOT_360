@@ -1,0 +1,10 @@
+<resources>
+    <!-- Thème clair : barres système blanches avec icônes sombres (charte du logo). -->
+    <style name="Theme.Missa" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#1556E0</item>
+    </style>
+</resources>

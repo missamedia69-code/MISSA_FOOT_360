@@ -56,8 +56,8 @@ fun EcranProfil(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit) {
         item {
             Carte(Modifier.apparition(), accent = true) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(52.dp).clip(CircleShape).background(VertFonce), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Person, null, tint = Vert, modifier = Modifier.size(30.dp))
+                    Box(Modifier.size(52.dp).clip(CircleShape).background(BleuPale), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Person, null, tint = Bleu, modifier = Modifier.size(30.dp))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
@@ -104,7 +104,7 @@ fun EcranProfil(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit) {
                 fontSize = 12.sp, color = Discret)
         }
         itemsIndexed(etat.tickets.zip(statuts), key = { _, it -> it.first.id }) { rang, (t, s) ->
-            val couleur = when (s) { Statut.GAGNE -> Vert; Statut.PERDU -> Rouge; else -> Or }
+            val couleur = when (s) { Statut.GAGNE -> Succes; Statut.PERDU -> Rouge; else -> Or }
             Carte(Modifier.apparition(rang + 2)) {
                 Column(Modifier.padding(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,7 +121,7 @@ fun EcranProfil(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit) {
                         val score = res[j.matchId]?.joinToString("-")
                         Text("${when (sj) { Statut.GAGNE -> "✓"; Statut.PERDU -> "✗"; else -> "•" }} ${j.libelleMatch}${score?.let { " ($it)" } ?: ""} : ${j.libelle}",
                             fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = when (sj) { Statut.GAGNE -> Vert; Statut.PERDU -> Rouge; else -> couleurs.onSurface })
+                            color = when (sj) { Statut.GAGNE -> Succes; Statut.PERDU -> Rouge; else -> couleurs.onSurface })
                     }
                 }
             }
@@ -141,8 +141,8 @@ fun EcranProfil(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit) {
 private fun EntreeMenu(icone: ImageVector, titre: String, badge: String?, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(VertFonce), contentAlignment = Alignment.Center) {
-            Icon(icone, null, tint = Vert, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(BleuPale), contentAlignment = Alignment.Center) {
+            Icon(icone, null, tint = Bleu, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Text(titre, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

@@ -65,11 +65,11 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
             Carte(Modifier.apparition(), accent = true) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PointPulse(if (etat.horsLigne) Or else Vert)
+                        PointPulse(if (etat.horsLigne) Or else Succes)
                         Spacer(Modifier.width(6.dp))
                         Pastille(if (etat.horsLigne) "Données de démonstration (hors ligne)"
                                  else "En ligne · calculé le ${dateGeneration(etat.pronostics.genere_le)}",
-                            if (etat.horsLigne) Or else Vert)
+                            if (etat.horsLigne) Or else Bleu)
                     }
                     Text("Analyse football intelligente", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("Marché, Dixon-Coles et Elo combinés selon leur précision passée. Chaque match a son " +
@@ -121,7 +121,7 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
                             Text("${v.libelle} · ${pct(v.proba, 1)} · cote ${cote(v.meilleure_cote)}", fontSize = 11.sp, color = Discret)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("+${"%.1f".format(v.valeur_brute * 100)} %", color = Vert, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text("+${"%.1f".format(v.valeur_brute * 100)} %", color = Succes, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             v.bookmaker?.let { Text(it, fontSize = 10.sp, color = Discret, maxLines = 1) }
                             if (m != null && code != null) BoutonAjouter(dans, Modifier.padding(top = 4.dp)) {
                                 vm.basculer(m, code, vm.libelleComplet(code), v.meilleure_cote)
@@ -140,7 +140,7 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
                         Text("Choisissez le nombre de matchs et le risque : le moteur assemble le ticket le plus sûr.",
                             fontSize = 12.sp, color = Discret)
                     }
-                    Text("›", fontSize = 24.sp, color = Vert)
+                    Text("›", fontSize = 24.sp, color = Bleu)
                 }
             }
         }
@@ -168,7 +168,7 @@ fun codeValue(sel: String): String? = when (sel) {
 
 @Composable
 private fun Indicateur(valeur: Int, suffixe: String, titre: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x66060E09))
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.85f))
         .border(1.dp, Bord, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
         NombreAnime(valeur, suffixe)
         Text(titre, fontSize = 10.sp, maxLines = 1, color = Discret)
@@ -179,7 +179,7 @@ private fun Indicateur(valeur: Int, suffixe: String, titre: String, modifier: Mo
 fun EnTete(titre: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(titre, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, fontSize = 12.sp, color = Vert, modifier = Modifier.clickable(onClick = onAction))
+        if (action != null) Text(action, fontSize = 12.sp, color = Bleu, modifier = Modifier.clickable(onClick = onAction))
     }
 }
 
@@ -201,7 +201,7 @@ private fun CarteRecommandee(m: Match, code: String, etat: EtatApp, vm: AppViewM
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(vm.libelleComplet(code).substringAfter(" : "), fontSize = 12.sp, color = Vert, fontWeight = FontWeight.SemiBold)
+                    Text(vm.libelleComplet(code).substringAfter(" : "), fontSize = 12.sp, color = Bleu, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
                     Pastille("Risque ${r.lowercase()}", couleur, taille = 10.sp)
                 }

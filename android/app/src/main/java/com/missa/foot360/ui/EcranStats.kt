@@ -40,7 +40,7 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Réussite globale", Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            PourcentageAnime(st.reussite_globale, dec = 1, taille = 26.sp, couleur = Vert)
+                            PourcentageAnime(st.reussite_globale, dec = 1, taille = 26.sp, couleur = Bleu)
                         }
                         BarreProba(st.reussite_globale, hauteur = 6.dp)
                         Row {
@@ -63,7 +63,7 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     st.combines.filter { it.n >= 100 }.map { it.annonce to it.reel },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("● Paris simples", fontSize = 11.sp, color = Vert)
+                    Text("● Paris simples", fontSize = 11.sp, color = Bleu)
                     Text("● Tickets combinés", fontSize = 11.sp, color = Or)
                 }
             }
@@ -88,7 +88,7 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                         Text("Annoncés ${pct(t.de, 0)}–${pct(minOf(t.a, 1.0), 0)}", fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Text("réels ${pct(t.reel, 1)} (${t.n})", fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            color = if (kotlin.math.abs(t.reel - t.annonce) < 0.03) Vert else Or)
+                            color = if (kotlin.math.abs(t.reel - t.annonce) < 0.03) Succes else Or)
                     }
                 }
             }
@@ -104,7 +104,7 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     if (sp.derniers.isEmpty()) Text("Les résultats s'afficheront ici après les matchs.", fontSize = 11.sp)
                     sp.derniers.take(10).forEach { d ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Badge(if (d.gagne) "✓" else "✗", if (d.gagne) Vert else Rouge)
+                            Badge(if (d.gagne) "✓" else "✗", if (d.gagne) Succes else Rouge)
                             Text("  ${d.domicile} ${d.score} ${d.exterieur} · ${d.libelle} (${pct(d.proba, 0)})", fontSize = 11.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -141,7 +141,7 @@ private fun CourbeCalibration(simples: List<Pair<Double, Double>>, combines: Lis
         }
         drawLine(Discret.copy(alpha = 0.6f), pt(0.0, 0.0), pt(1.0, 1.0), 2f,
             pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-        listOf(simples to Vert, combines to Or).forEach { (pts, c) ->
+        listOf(simples to Bleu, combines to Or).forEach { (pts, c) ->
             val tries = pts.sortedBy { it.first }
             tries.zipWithNext().forEach { (a, b) -> drawLine(c.copy(alpha = 0.7f), pt(a.first, a.second), pt(b.first, b.second), 3f) }
             tries.forEach { drawCircle(c, 6f, pt(it.first, it.second)) }
