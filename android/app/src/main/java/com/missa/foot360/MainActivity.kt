@@ -117,6 +117,13 @@ fun Application(vm: AppViewModel) {
     }
 
     val snack = remember { SnackbarHostState() }
+    // Retour tactile à chaque ajout ou retrait d'une sélection
+    val haptique = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var tailleTicket by remember { mutableStateOf(etat.combi.size) }
+    LaunchedEffect(etat.combi.size) {
+        if (etat.combi.size != tailleTicket) haptique.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+        tailleTicket = etat.combi.size
+    }
     LaunchedEffect(etat.message) {
         etat.message?.let { snack.showSnackbar(it, duration = SnackbarDuration.Short); vm.messageVu() }
     }
@@ -125,11 +132,10 @@ fun Application(vm: AppViewModel) {
         snackbarHost = {
             SnackbarHost(snack) { d ->
                 androidx.compose.material3.Snackbar(
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                        .border(1.dp, com.missa.foot360.ui.Bleu.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                     containerColor = com.missa.foot360.ui.Encre, contentColor = androidx.compose.ui.graphics.Color.White,
-                ) { Text("✓  " + d.visuals.message, fontSize = 13.sp) }
+                ) { Text(d.visuals.message, fontSize = 13.sp, maxLines = 2) }
             }
         },
         topBar = {
@@ -138,15 +144,12 @@ fun Application(vm: AppViewModel) {
                     androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         androidx.compose.foundation.Image(
                             androidx.compose.ui.res.painterResource(R.drawable.logo), "MISSA FOOT 360",
-                            modifier = Modifier.height(42.dp).padding(end = 10.dp))
-                        Column {
-                            Text(androidx.compose.ui.text.buildAnnotatedString {
-                                append("MISSA FOOT ")
-                                pushStyle(androidx.compose.ui.text.SpanStyle(color = Bleu)); append("360"); pop()
-                            }, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                                fontSize = 19.sp, letterSpacing = 0.5.sp)
-                            Text("ANALYSE FOOTBALL INTELLIGENTE", fontSize = 9.sp, color = Discret, letterSpacing = 1.2.sp)
-                        }
+                            modifier = Modifier.height(34.dp).padding(end = 8.dp))
+                        Text(androidx.compose.ui.text.buildAnnotatedString {
+                            append("MISSA FOOT ")
+                            pushStyle(androidx.compose.ui.text.SpanStyle(color = Bleu)); append("360"); pop()
+                        }, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                            fontSize = 18.sp, letterSpacing = 0.3.sp)
                     }
                 },
                 navigationIcon = {

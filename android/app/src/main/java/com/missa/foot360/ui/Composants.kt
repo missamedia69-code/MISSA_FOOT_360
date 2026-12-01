@@ -5,6 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -79,13 +82,68 @@ fun Surtitre(texte: String, couleur: Color = Bleu) {
     Text(texte.uppercase(), fontSize = 10.sp, color = couleur, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
 }
 
-/** Pastille teintée : texte coloré sur fond de la même couleur, très atténué (risque, informations). */
+/** Étiquette discrète : texte coloré sur fond très atténué, sans bordure (risque, statut). */
 @Composable
 fun Pastille(texte: String, couleur: Color = Discret, modifier: Modifier = Modifier, taille: TextUnit = 11.sp) {
     Text(texte, color = couleur, fontSize = taille, fontWeight = FontWeight.SemiBold, maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(50)).background(couleur.copy(alpha = 0.13f))
-            .border(1.dp, couleur.copy(alpha = 0.28f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 3.dp))
+        modifier = modifier.clip(RoundedCornerShape(6.dp)).background(couleur.copy(alpha = 0.10f))
+            .padding(horizontal = 7.dp, vertical = 2.dp))
+}
+
+/** Grille de chiffres clés : libellé gris au-dessus, valeur en gras ; séparateurs fins, sans pastilles. */
+@Composable
+fun GrilleChiffres(chiffres: List<Pair<String, String>>, modifier: Modifier = Modifier, colonnes: Int = 2) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(couleurs.surface)
+        .border(1.dp, Bord, RoundedCornerShape(14.dp))) {
+        chiffres.chunked(colonnes).forEachIndexed { i, ligne ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                (0 until colonnes).forEach { k ->
+                    if (k > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Bord))
+                    val c = ligne.getOrNull(k)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        if (c != null) {
+                            Text(c.first, fontSize = 11.sp, color = Discret, maxLines = 1)
+                            Text(c.second, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Sélecteur segmenté (1 / N / 2) : un seul bloc, cases séparées par un filet ; la case choisie se remplit de bleu. */
+@Composable
+fun Segments(options: List<Triple<String, Double?, Boolean>>, modifier: Modifier = Modifier, onClick: (Int) -> Unit) {
+    val forme = RoundedCornerShape(12.dp)
+    Row(modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min).clip(forme)
+        .background(couleurs.surfaceVariant).border(1.dp, Bord, forme)) {
+        options.forEachIndexed { i, (titre, p, sel) ->
+            if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 8.dp).background(couleurs.outline.copy(alpha = 0.5f)))
+            val fond by animateColorAsState(if (sel) Bleu else Color.Transparent, tween(220), label = "seg")
+            val texte by animateColorAsState(if (sel) Color.White else couleurs.onSurface, tween(220), label = "segT")
+            Column(Modifier.weight(1f).padding(3.dp).clip(RoundedCornerShape(9.dp)).background(fond)
+                .clickable { onClick(i) }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(titre, fontSize = 11.sp, color = if (sel) texte.copy(alpha = 0.85f) else Discret, maxLines = 1)
+                PourcentageAnime(p, taille = 15.sp, couleur = texte)
+            }
+        }
+    }
+}
+
+/** Option compacte sur une ligne (« 1N  89 % ») : pilule fine, remplie de bleu quand elle est au ticket. */
+@Composable
+fun PuceOption(titre: String, proba: Double?, selectionne: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val fond by animateColorAsState(if (selectionne) Bleu else couleurs.surface, tween(220), label = "opt")
+    val texte by animateColorAsState(if (selectionne) Color.White else couleurs.onSurface, tween(220), label = "optT")
+    Row(modifier.height(34.dp).clip(RoundedCornerShape(50)).background(fond)
+        .border(1.dp, if (selectionne) Bleu else Bord, RoundedCornerShape(50)).clickable(onClick = onClick)
+        .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(titre, fontSize = 12.sp, color = if (selectionne) texte else Discret, maxLines = 1)
+        Spacer(Modifier.width(6.dp))
+        PourcentageAnime(proba, taille = 12.sp, couleur = texte)
+    }
 }
 
 /** Puce d'information « Libellé valeur » (en-tête de la fiche match). */
@@ -297,10 +355,6 @@ fun BarreProba(p: Double, modifier: Modifier = Modifier, couleur: Color = Bleu, 
 
 @Composable
 fun BandeauJeuResponsable(texte: String) {
-    Row(
-        Modifier.fillMaxWidth().background(Color(0xFFFFF6DB)).padding(6.dp),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text("⚠ $texte", color = Or, fontSize = 11.sp, textAlign = TextAlign.Center)
-    }
+    Text(texte, color = Discret, fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 1,
+        modifier = Modifier.fillMaxWidth().background(couleurs.surface).padding(top = 4.dp))
 }

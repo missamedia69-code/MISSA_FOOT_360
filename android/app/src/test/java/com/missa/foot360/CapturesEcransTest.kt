@@ -42,7 +42,7 @@ class CapturesEcransTest {
     val regle = createEmptyComposeRule()
 
     private fun attendreDonnees() = regle.waitUntil(20_000) {
-        regle.onAllNodesWithText("Pronostic :", substring = true).fetchSemanticsNodes().isNotEmpty()
+        regle.onAllNodesWithText("Détails", substring = true).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun capture(nom: String) {
@@ -71,7 +71,7 @@ class CapturesEcransTest {
         regle.waitForIdle()
         capture("02_analyses")
         // Fiche d'un match : aperçu (pourquoi), forme, face-à-face, handicaps
-        regle.onAllNodesWithText("Tous les paris", substring = true, useUnmergedTree = true)[0].performClick()
+        regle.onAllNodesWithText("Détails", substring = true, useUnmergedTree = true)[0].performClick()
         capture("03_match_apercu")
         regle.onNodeWithText("Forme").performScrollTo().performClick()
         capture("04_match_forme")

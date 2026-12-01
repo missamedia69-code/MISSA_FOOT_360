@@ -226,9 +226,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val r = RegleTicket.basculer(e.combi,
                 JambeCombine(match.id, code, "${match.domicile} - ${match.exterieur}", libelle,
                     cote ?: coteMarche(match, code)), e.unParMatch)
-            val ajoute = r.ticket.any { it.matchId == match.id && it.code == code } &&
-                e.combi.none { it.matchId == match.id && it.code == code }
-            e.copy(combi = r.ticket, message = r.message ?: if (ajoute) "Ajouté au ticket : ${libelle.substringAfter(" : ")}" else null)
+            // L'ajout se voit sur la barre du ticket (compteur animé + vibration) : pas de bulle par-dessus l'écran.
+            e.copy(combi = r.ticket, message = r.message)
         }
         recalculer()
     }

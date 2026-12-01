@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -160,59 +162,58 @@ fun CarteMatch(m: Match, vm: AppViewModel, etat: EtatApp, ouvrir: () -> Unit) {
     val prono = m.pronostic_principal
     val pProno = vm.proba(m.id, "1X2:$prono") ?: m.marches[prono]?.proba
     val texteProno = when (prono) { "1" -> "Victoire ${m.domicile}"; "2" -> "Victoire ${m.exterieur}"; else -> "Match nul" }
-    Carte(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), onClick = ouvrir) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    fun dans(code: String) = etat.combi.any { it.matchId == m.id && it.code == code }
+    Carte(Modifier.padding(horizontal = 12.dp, vertical = 5.dp), onClick = ouvrir) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // En-tête : heure | équipes | étiquette value
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(m.heure, fontSize = 13.sp, color = Or, fontWeight = FontWeight.Bold, modifier = Modifier.width(46.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.width(52.dp)) {
+                    Text(m.heure, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(jourLisible(m.date).substringBefore(' '), fontSize = 11.sp, color = Discret)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(m.domicile, m.exterieur).forEach { eq ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LogoEquipe(eq, etat.pronostics.logos[eq], 20.dp)
-                            Spacer(Modifier.width(7.dp))
-                            Text(eq, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            LogoEquipe(eq, etat.pronostics.logos[eq], 22.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(eq, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
-                if (m.selections_value.isNotEmpty()) Pastille("VALUE", Bleu, taille = 10.sp)
+                if (m.selections_value.isNotEmpty()) Pastille("VALUE", Succes, taille = 10.sp)
             }
-            // Pronostic du moteur, en clair
+            // Pronostic du moteur : une ligne, sans décor
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Pronostic : ", fontSize = 12.sp)
-                Text(texteProno, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Bleu,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text(" · ", fontSize = 12.sp)
-                PourcentageAnime(pProno, taille = 12.sp, couleur = Bleu)
-                Text("  ·  score ${m.score_probable}", fontSize = 11.sp)
+                Text(texteProno, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(6.dp))
+                PourcentageAnime(pProno, taille = 13.sp, couleur = Bleu)
+                Spacer(Modifier.weight(1f))
+                Text("score ${m.score_probable}", fontSize = 12.sp, color = Discret)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("1", "N", "2").forEach { c ->
-                    val code = "1X2:$c"
-                    BoutonSelection(c, vm.proba(m.id, code) ?: m.marches[c]?.proba,
-                        etat.combi.any { it.matchId == m.id && it.code == code },
-                        Modifier.weight(1f)) { vm.basculer(m, code, vm.libelleComplet(code)) }
-                }
+            Segments(listOf("1", "N", "2").map { c -> Triple(c, vm.proba(m.id, "1X2:$c") ?: m.marches[c]?.proba, dans("1X2:$c")) }) { i ->
+                val code = "1X2:${listOf("1", "N", "2")[i]}"; vm.basculer(m, code, vm.libelleComplet(code))
             }
-            // Autres paris, faites glisser
+            // Autres paris : pilules fines, faites glisser
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(OPTIONS_RAPIDES, key = { it.first }) { (code, court) ->
-                    BoutonSelection(court, vm.proba(m.id, code), etat.combi.any { it.matchId == m.id && it.code == code },
-                        Modifier.width(76.dp)) { vm.basculer(m, code, vm.libelleComplet(code)) }
+                    PuceOption(court, vm.proba(m.id, code), dans(code)) { vm.basculer(m, code, vm.libelleComplet(code)) }
                 }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val sure = m.selection_haute_confiance
                 if (sure != null) {
                     val c = m.marches[sure]?.confiance
-                    Pastille("★ ${m.marches[sure]?.libelle ?: sure} · réel ${pct(c?.taux_historique, 0)}" +
-                        (c?.n_historique?.takeIf { it > 0 }?.let { " sur $it" } ?: ""), Or, taille = 10.sp)
+                    Icon(Icons.Default.Verified, null, tint = Or, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("${pct(c?.taux_historique, 0)} réel · ${m.marches[sure]?.libelle ?: sure}", fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 }
-                if (m.pronostiqueurs.isNotEmpty()) {
-                    Spacer(Modifier.width(6.dp))
-                    Pastille("${m.pronostiqueurs.size} expert(s)", taille = 10.sp)
-                }
+                if (m.pronostiqueurs.isNotEmpty()) Text("  ·  ${m.pronostiqueurs.size} expert(s)", fontSize = 12.sp, color = Discret, maxLines = 1)
                 Spacer(Modifier.weight(1f))
-                Text("Tous les paris (${etat.pronostics.catalogue.sumOf { it.options.size }}) ›",
-                    fontSize = 11.sp, color = Bleu, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = ouvrir))
+                Text("Détails ›", fontSize = 12.sp, color = Bleu, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp).clickable(onClick = ouvrir))
             }
         }
     }

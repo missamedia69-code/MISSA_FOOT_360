@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.draw.clip
@@ -89,21 +90,21 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
                 val j = vm.jumeau(m.id)
                 val bd = j?.let { (0 until it.matrice.size).sumOf { i -> i * it.matrice[i].sum() } }
                 val be = j?.let { (0 until it.matrice.size).sumOf { k -> k * it.matrice.sumOf { r -> r[k] } } }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PuceInfo("Buts attendus", "${cote(bd)} – ${cote(be)}")
-                    PuceInfo("Score probable", m.score_probable)
-                    if (m.corners_attendus.size == 2) PuceInfo("Corners", m.corners_attendus.joinToString(" – ") { cote(it) })
-                    if (m.cartons_attendus.size == 2) PuceInfo("Cartons", m.cartons_attendus.joinToString(" – ") { cote(it) })
-                    if (m.methode.isNotEmpty()) PuceInfo("Méthode", m.methode)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(if (etat.unParMatch)
-                    "➕ Touchez une case marquée « + » pour l'ajouter au ticket (un pari par match ; plusieurs événements : onglet « Combinés officiels »)."
-                else "Mode analyse libre : plusieurs options d'un même match = probabilité conjointe exacte " +
-                    "(non jouable tel quel chez un bookmaker).",
-                    fontSize = 11.sp, color = if (etat.unParMatch) Discret else Or)
-                TextButton(onClick = { voirModulation = !voirModulation }) {
-                    Text(if (mod.neutre) "⚙ Moduler le match (absences, forme, arbitre…)" else "⚙ Modulation active — modifier")
+                GrilleChiffres(buildList {
+                    add("Buts attendus" to "${cote(bd)} – ${cote(be)}")
+                    add("Score probable" to m.score_probable)
+                    if (m.corners_attendus.size == 2) add("Corners" to m.corners_attendus.joinToString(" – ") { cote(it) })
+                    if (m.cartons_attendus.size == 2) add("Cartons" to m.cartons_attendus.joinToString(" – ") { cote(it) })
+                })
+                if (m.methode.isNotEmpty()) Text("Méthode : ${m.methode}", fontSize = 11.sp, color = Discret,
+                    modifier = Modifier.padding(top = 6.dp))
+                if (!etat.unParMatch) Text("Mode analyse libre : plusieurs options d'un même match = probabilité conjointe exacte " +
+                    "(non jouable tel quel chez un bookmaker).", fontSize = 11.sp, color = Or, modifier = Modifier.padding(top = 4.dp))
+                androidx.compose.material3.OutlinedButton(onClick = { voirModulation = !voirModulation },
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Default.Tune, null, modifier = Modifier.padding(end = 8.dp))
+                    Text(if (mod.neutre) "Moduler le match" else "Modulation active — modifier")
                 }
                 if (voirModulation) PanneauModulation(mod) { vm.moduler(m.id, it) }
             }

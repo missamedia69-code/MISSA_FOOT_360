@@ -15,6 +15,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,26 +47,36 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun BarreCombi(etat: EtatApp, ouvrir: () -> Unit) {
     val r = etat.resultat ?: return
+    // Barre flottante : une seule ligne lisible, le compteur rebondit à chaque ajout
+    val rebond = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(etat.combi.size) {
+        rebond.snapTo(1.12f); rebond.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f))
+    }
+    val forme = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
     Row(
-        Modifier.fillMaxWidth().background(BleuPale).clickable(onClick = ouvrir)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+            .graphicsLayer { scaleX = rebond.value; scaleY = rebond.value }
+            .shadow(10.dp, forme, ambientColor = Bleu, spotColor = Bleu).clip(forme)
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Bleu, BleuNuit)))
+            .clickable(onClick = ouvrir).padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text((if (etat.unParMatch) "Ticket" else "Combiné libre") + " : ${etat.combi.size} sélection(s)" +
-                (r.coteBookmaker?.let { c -> etat.mise?.let { m -> " · gain ${montant(m * c * (1 + etat.bonus))}" } } ?: ""),
-                fontSize = 12.sp, maxLines = 1)
-            if (r.proba == 0.0) Text("Sélections incompatibles (probabilité nulle)",
-                fontWeight = FontWeight.Bold, color = Rouge)
-            else Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Réussite ", fontWeight = FontWeight.Bold, color = Bleu)
-                PourcentageAnime(r.proba, dec = 1, taille = 16.sp, couleur = couleurProba(r.proba))
-                Text("  ·  " + (r.coteBookmaker?.let { c -> "cote ${cote(c)}" } ?: "cote juste ${cote(r.coteJuste)}"), fontWeight = FontWeight.Bold, color = Bleu,
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
-            if (r.proba > 0) BarreProba(r.proba, Modifier.padding(top = 4.dp), couleurProba(r.proba), 3.dp)
+        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White),
+            contentAlignment = Alignment.Center) {
+            Text("${etat.combi.size}", color = Bleu, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
         }
-        Text("Voir ›", color = Or)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (etat.combi.size > 1) "sélections au ticket" else "sélection au ticket", color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp)
+            if (r.proba == 0.0) Text("Sélections incompatibles", fontWeight = FontWeight.Bold, color = Color.White)
+            else Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Cote " + cote(r.coteBookmaker ?: r.coteJuste), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("  ·  réussite ", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                PourcentageAnime(r.proba, dec = 1, taille = 13.sp, couleur = Color.White)
+            }
+        }
+        Text("Voir", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White)
     }
 }
 
