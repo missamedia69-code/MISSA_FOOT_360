@@ -88,8 +88,19 @@ def index_resultats(historique: pd.DataFrame, identifiant) -> dict:
             "buts_dom": r.buts_dom, "buts_ext": r.buts_ext,
             "clo_H": getattr(r, "clo_H", np.nan), "clo_D": getattr(r, "clo_D", np.nan),
             "clo_A": getattr(r, "clo_A", np.nan), "clo_plus25": getattr(r, "clo_plus25", np.nan),
-            "clo_moins25": getattr(r, "clo_moins25", np.nan)}
+            "clo_moins25": getattr(r, "clo_moins25", np.nan),
+            "detail": detail_score(r)}
     return out
+
+
+def detail_score(r) -> list[int] | None:
+    """[mi-temps dom, mi-temps ext, corners dom, corners ext, jaunes dom, jaunes ext] ; -1 si inconnu.
+    Permet à l'application de vérifier aussi les paris mi-temps, corners et cartons."""
+    vals = []
+    for c in ("mt_dom", "mt_ext", "corners_dom", "corners_ext", "jaunes_dom", "jaunes_ext"):
+        v = getattr(r, c, np.nan)
+        vals.append(int(v) if v is not None and not pd.isna(v) else -1)
+    return vals if any(v >= 0 for v in vals) else None
 
 
 # ----------------------------------------------------------------------------- pronostics publiés
@@ -116,10 +127,14 @@ def cloturer_pronostics(journal_p: list[dict], resultats: dict) -> int:
     from .selections import SELECTIONS
     n = 0
     for j in journal_p:
+        if "gagne" in j and "detail" not in j and resultats.get(j["match_id"], {}).get("detail"):
+            j["detail"] = resultats[j["match_id"]]["detail"]   # complète les matchs déjà clôturés
         if "gagne" in j or j["match_id"] not in resultats or j["selection"] not in SELECTIONS:
             continue
         r = resultats[j["match_id"]]
         j["score"] = f"{int(r['buts_dom'])}-{int(r['buts_ext'])}"
+        if r.get("detail"):
+            j["detail"] = r["detail"]
         j["gagne"] = bool(SELECTIONS[j["selection"]][1](int(r["buts_dom"]), int(r["buts_ext"])))
         n += 1
     return n

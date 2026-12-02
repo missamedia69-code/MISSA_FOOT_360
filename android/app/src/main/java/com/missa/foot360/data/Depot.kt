@@ -4,6 +4,7 @@ import android.content.Context
 import com.missa.foot360.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -50,6 +51,30 @@ class Depot(private val context: Context) {
         get() = runCatching { json.decodeFromString<List<TicketSauve>>(prefs.getString("tickets", "[]") ?: "[]") }
             .getOrDefault(emptyList())
         set(v) = prefs.edit().putString("tickets", json.encodeToString(kotlinx.serialization.builtins.ListSerializer(TicketSauve.serializer()), v.take(100))).apply()
+
+    /** Scores finaux déjà reçus pour les matchs des tickets enregistrés : un ticket reste vérifié
+     *  même quand son match sort de la liste publiée (la publication ne garde que les ~300 derniers). */
+    var resultatsConnus: Map<String, List<Int>>
+        get() = runCatching { json.decodeFromString<Map<String, List<Int>>>(prefs.getString("resultats_connus", "{}") ?: "{}") }
+            .getOrDefault(emptyMap())
+        set(v) = prefs.edit().putString("resultats_connus", json.encodeToString(v)).apply()
+
+    /** Ajoute les scores publiés à ceux déjà connus (seuls ceux utiles aux tickets sont gardés). */
+    fun fusionnerResultats(publies: Map<String, List<Int>>): Map<String, List<Int>> {
+        val utiles = tickets.flatMap { t -> t.jambes.map { it.matchId } }.toSet()
+        val garde = (resultatsConnus + publies.filterKeys { it in utiles }).filterKeys { it in utiles }
+        resultatsConnus = garde
+        return publies + garde
+    }
+
+    var notifDemandee: Boolean
+        get() = prefs.getBoolean("notif_demandee", false)
+        set(v) = prefs.edit().putBoolean("notif_demandee", v).apply()
+
+    /** Tickets dont le résultat (gagné / perdu) a déjà été signalé à l'utilisateur. */
+    var ticketsSignales: Set<Long>
+        get() = prefs.getStringSet("tickets_signales", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
+        set(v) = prefs.edit().putStringSet("tickets_signales", v.map { it.toString() }.toSet()).apply()
 
     data class Chargement(val pronostics: Pronostics, val horsLigne: Boolean, val erreur: String?)
 

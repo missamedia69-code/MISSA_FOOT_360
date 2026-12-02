@@ -53,12 +53,31 @@ fun risque(p: Double): Pair<String, androidx.compose.ui.graphics.Color> = when {
 /** Statut d'un ticket enregistré d'après les scores finaux publiés. */
 enum class Statut(val libelle: String) { GAGNE("Gagné"), PERDU("Perdu"), ATTENTE("En attente"), INVERIFIABLE("Non vérifiable") }
 
+/**
+ * score = [buts dom, buts ext] puis, si la publication les fournit, [mi-temps dom, mi-temps ext,
+ * corners dom, corners ext, jaunes dom, jaunes ext] (-1 = inconnu).
+ */
 fun statutSelection(code: String, score: List<Int>?): Statut {
     if (score == null || score.size < 2) return Statut.ATTENTE
-    val mtDependant = listOf("@MT", "MTFT", "MT_PLUS", "_2MT", "_1MT", "CORNERS_", "CARTONS_").any { it in code }
-    if (mtDependant) return Statut.INVERIFIABLE
+    fun paire(k: Int) = if (score.size > k + 1 && score[k] >= 0 && score[k + 1] >= 0) score[k] to score[k + 1] else null
     val (i, j) = score[0] to score[1]
-    val ok = code.split("&").all { d -> d.split("|").any { t -> Jumeau.termeButs(t.trim(), 0, 0, i, j) } }
+    val mt = paire(2)
+    val corners = paire(4)
+    val jaunes = paire(6)
+    val besoinMt = listOf("@MT", "MTFT", "MT_PLUS", "_2MT", "_1MT")
+    val ok = code.split("&").all { d ->
+        d.split("|").any { brut ->
+            val t = brut.trim()
+            when (Jumeau.composante(t)) {
+                "corners" -> Jumeau.termeComptage(t, (corners ?: return Statut.INVERIFIABLE).first, corners.second)
+                "cartons" -> Jumeau.termeComptage(t, (jaunes ?: return Statut.INVERIFIABLE).first, jaunes.second)
+                else -> if (besoinMt.any { it in t }) {
+                    val (a, b) = mt ?: return Statut.INVERIFIABLE
+                    Jumeau.termeButs(t, a, b, i, j)
+                } else Jumeau.termeButs(t, 0, 0, i, j)
+            }
+        }
+    }
     return if (ok) Statut.GAGNE else Statut.PERDU
 }
 
@@ -94,7 +113,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val depot = Depot(app)
     private val _etat = MutableStateFlow(EtatApp())
     val etat: StateFlow<EtatApp> = _etat.asStateFlow()
-    private val cacheJumeaux = HashMap<Pair<String, Modulation>, Jumeau>()
+    private val cacheJumeaux = java.util.concurrent.ConcurrentHashMap<Pair<String, Modulation>, Jumeau>()
 
     init {
         devise = depot.devise
@@ -120,9 +139,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val r = depot.pronostics()
         val experts = depot.pronostiqueurs()
         cacheJumeaux.clear()
+        val (p, annonce) = verifierTickets(r)
         _etat.update {
-            it.copy(chargement = false, pronostics = r.pronostics, horsLigne = r.horsLigne,
-                erreur = r.erreur, experts = experts)
+            it.copy(chargement = false, pronostics = p, horsLigne = r.horsLigne,
+                erreur = r.erreur, experts = experts, message = annonce ?: it.message)
         }
         recalculer()
     }
@@ -136,13 +156,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val r = depot.pronostics()
             val experts = depot.pronostiqueurs()
             cacheJumeaux.clear()
+            val (p, annonce) = verifierTickets(r)
             _etat.update { e ->
                 val ids = r.pronostics.championnats.flatMap { c -> c.matchs.map { it.id } }.toSet()
                 val gardees = e.combi.filter { it.matchId in ids }
                 val retirees = e.combi.size - gardees.size
-                e.copy(actualisation = false, pronostics = r.pronostics, horsLigne = r.horsLigne, erreur = r.erreur,
+                e.copy(actualisation = false, pronostics = p, horsLigne = r.horsLigne, erreur = r.erreur,
                     experts = experts, combi = gardees,
                     message = when {
+                        annonce != null -> annonce
                         r.horsLigne -> "Pas de connexion : données de démonstration affichées."
                         retirees > 0 -> "Pronostics à jour. $retirees sélection(s) retirée(s) : match(s) déjà commencé(s)."
                         else -> "Pronostics à jour (calculés le ${dateGeneration(r.pronostics.genere_le)})."
@@ -150,6 +172,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             recalculer()
         }
+    }
+
+    /** Ajoute aux scores publiés ceux déjà connus du téléphone et annonce les tickets nouvellement réglés. */
+    private fun verifierTickets(r: Depot.Chargement): Pair<Pronostics, String?> {
+        if (r.horsLigne) return r.pronostics.copy(resultats = depot.resultatsConnus) to null
+        val res = depot.fusionnerResultats(r.pronostics.resultats)
+        return r.pronostics.copy(resultats = res) to
+            com.missa.foot360.data.Verification.resume(com.missa.foot360.data.Verification.nouveauxRegles(depot, res))
     }
 
     /** Jumeau du match (avec la modulation choisie par l'utilisateur). */
@@ -165,9 +195,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun proba(matchId: String, code: String): Double? = runCatching { jumeau(matchId)?.proba(code) }.getOrNull()
 
+    /** Calcul en cours après un changement de modulation (indicateur discret à l'écran). */
+    val recalculEnCours = MutableStateFlow(false)
+    private var tacheModulation: kotlinx.coroutines.Job? = null
+
+    /** Le jumeau modulé est construit hors du fil d'affichage : l'écran reste fluide. */
     fun moduler(matchId: String, mod: Modulation) {
-        _etat.update { it.copy(modulations = it.modulations + (matchId to mod)) }
-        recalculer()
+        tacheModulation?.cancel()
+        tacheModulation = viewModelScope.launch {
+            recalculEnCours.value = true
+            val j = _etat.value.matchs[matchId]?.jumeau
+            val codes = _etat.value.pronostics.catalogue.flatMap { g -> g.options.map { it.code } }
+            if (j != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val jm = cacheJumeaux.getOrPut(matchId to mod) {
+                    Jumeau(ParamsJumeau(j.matrice, j.part_1mt, j.corners, j.cartons), mod)
+                }
+                codes.forEach { runCatching { jm.proba(it) } }   // calcule d'avance les tables internes
+            }
+            _etat.update { it.copy(modulations = it.modulations + (matchId to mod)) }
+            recalculer()
+            recalculEnCours.value = false
+        }
     }
 
     fun estSelectionne(matchId: String, code: String) =

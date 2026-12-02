@@ -43,12 +43,15 @@ import androidx.compose.ui.graphics.Color
 fun EcranAssistant(etat: EtatApp, vm: AppViewModel, allerAuCombine: () -> Unit) {
     var nb by remember { mutableIntStateOf(4) }
     var coteMin by remember { mutableFloatStateOf(1.20f) }
+    // Valeurs appliquées au calcul : mises à jour au lâcher du curseur (le curseur reste fluide).
+    var nbCalc by remember { mutableIntStateOf(4) }
+    var coteCalc by remember { mutableFloatStateOf(1.20f) }
     val tousGroupes = etat.pronostics.catalogue.map { it.groupe }.distinct()
     var groupes by remember(tousGroupes) { mutableStateOf(tousGroupes.toSet() - "Cartons") }
     val dates = etat.matchs.values.map { it.date }.distinct().sorted()
     var date by remember(dates) { mutableStateOf(dates.firstOrNull { it >= java.time.LocalDate.now().toString() } ?: dates.maxByOrNull { d -> etat.matchs.values.count { it.date == d } }) }
-    val proposition = remember(nb, coteMin, groupes, date, etat.modulations, etat.pronostics) {
-        vm.proposerCombine(nb, coteMin.toDouble(), groupes, date)
+    val proposition = remember(nbCalc, coteCalc, groupes, date, etat.modulations, etat.pronostics) {
+        vm.proposerCombine(nbCalc, coteCalc.toDouble(), groupes, date)
     }
     val pTot = proposition.fold(1.0) { a, b -> a * b.second }
     val coteTot = proposition.fold(1.0) { a, b -> a / b.second }
@@ -73,10 +76,10 @@ fun EcranAssistant(etat: EtatApp, vm: AppViewModel, allerAuCombine: () -> Unit) 
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
                     Row { Text("Nombre de matchs", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text("$nb", fontWeight = FontWeight.Bold, color = Bleu) }
-                    Slider(nb.toFloat(), { nb = it.toInt() }, valueRange = 2f..12f, steps = 9)
+                    Slider(nb.toFloat(), { nb = Math.round(it) }, valueRange = 2f..12f, steps = 9, onValueChangeFinished = { nbCalc = nb })
                     Row { Text("Cote juste minimale par sélection", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(String.format(Locale.FRANCE, "%.2f", coteMin), fontWeight = FontWeight.Bold, color = Bleu) }
-                    Slider(coteMin, { coteMin = Math.round(it * 20) / 20f }, valueRange = 1.05f..2.5f)
+                    Slider(coteMin, { coteMin = Math.round(it * 20) / 20f }, valueRange = 1.05f..2.5f, onValueChangeFinished = { coteCalc = coteMin })
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
                     LibelleSection("Types de paris autorisés")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

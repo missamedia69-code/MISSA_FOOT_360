@@ -45,6 +45,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -165,7 +166,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
                     Icon(Icons.Default.Tune, null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                     Text(if (mod.neutre) "Moduler le match" else "Modulation active — modifier")
                 }
-                if (voirModulation) PanneauModulation(mod) { vm.moduler(m.id, it) }
+                if (voirModulation) PanneauModulation(mod, vm.recalculEnCours.collectAsState().value) { vm.moduler(m.id, it) }
             }
         }
         // 3. Onglets : pilules dans une carte blanche, faites glisser
@@ -265,7 +266,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
 }
 
 @Composable
-private fun PanneauModulation(mod: Modulation, changer: (Modulation) -> Unit) {
+private fun PanneauModulation(mod: Modulation, calcul: Boolean, changer: (Modulation) -> Unit) {
     Carte(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text("Votre information corrige le modèle. Exemples : buteur principal absent ≈ attaque −10 à −15 % ; " +
@@ -275,7 +276,13 @@ private fun PanneauModulation(mod: Modulation, changer: (Modulation) -> Unit) {
             Curseur("Corners domicile", mod.cornersDom) { changer(mod.copy(cornersDom = it)) }
             Curseur("Corners extérieur", mod.cornersExt) { changer(mod.copy(cornersExt = it)) }
             Curseur("Cartons (arbitre, enjeu)", mod.cartons) { changer(mod.copy(cartons = it)) }
-            TextButton(onClick = { changer(Modulation()) }) { Text("Réinitialiser") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { changer(Modulation()) }) { Text("Réinitialiser") }
+                if (calcul) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Bleu)
+                    Text("  Recalcul des probabilités…", fontSize = 11.sp, color = Discret)
+                }
+            }
         }
     }
 }
@@ -284,9 +291,13 @@ private fun PanneauModulation(mod: Modulation, changer: (Modulation) -> Unit) {
 private fun Curseur(titre: String, valeur: Double, changer: (Double) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(titre, fontSize = 12.sp, modifier = Modifier.width(150.dp))
-        Slider(value = valeur.toFloat(), onValueChange = { changer(Math.round(it * 20) / 20.0) },
+        // Le curseur suit le doigt instantanément (état local) ; le modèle n'est recalculé
+        // qu'une fois le doigt levé, en arrière-plan.
+        var local by remember(valeur) { mutableStateOf(valeur.toFloat()) }
+        Slider(value = local, onValueChange = { local = Math.round(it * 20) / 20f },
+            onValueChangeFinished = { if (local.toDouble() != valeur) changer(local.toDouble()) },
             valueRange = 0.5f..1.5f, steps = 19, modifier = Modifier.weight(1f))
-        Text(String.format(Locale.FRANCE, "%+.0f %%", (valeur - 1) * 100), fontSize = 12.sp,
+        Text(String.format(Locale.FRANCE, "%+.0f %%", (local - 1) * 100), fontSize = 12.sp,
             modifier = Modifier.width(48.dp))
     }
 }

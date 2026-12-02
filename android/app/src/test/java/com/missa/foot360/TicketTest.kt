@@ -6,6 +6,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import com.missa.foot360.ui.Statut
+import com.missa.foot360.ui.statutSelection
 
 class TicketTest {
     private fun j(m: String, c: String, cote: Double? = null) = JambeCombine(m, c, m, c, cote)
@@ -50,5 +52,23 @@ class TicketTest {
         val t = listOf(j("a", "1X2:1"), j("b", "1X2:2"))
         val r = RegleTicket.ajouterPlusieurs(t, listOf(j("a", "DC:1N"), j("c", "OU:1.5:plus")), true)
         assertEquals(listOf("DC:1N", "1X2:2", "OU:1.5:plus"), r.ticket.map { it.code })
+    }
+
+    @Test
+    fun verificationDesTickets() {
+        fun v(c: String, sc: List<Int>?) = statutSelection(c, sc)
+        assertEquals(Statut.ATTENTE, v("1X2:1", null))
+        assertEquals(Statut.GAGNE, v("1X2:1", listOf(2, 1)))
+        assertEquals(Statut.PERDU, v("OU:3.5:plus", listOf(2, 1)))
+        // sans détail publié : mi-temps et corners non vérifiables
+        assertEquals(Statut.INVERIFIABLE, v("MTFT:N/1", listOf(2, 1)))
+        assertEquals(Statut.INVERIFIABLE, v("CORNERS_OU:9.5:plus", listOf(2, 1)))
+        // avec détail : [2-1 final, 1-0 mi-temps, corners 7-3, jaunes 2-?]
+        val d = listOf(2, 1, 1, 0, 7, 3, 2, -1)
+        assertEquals(Statut.GAGNE, v("MTFT:1/1", d))
+        assertEquals(Statut.PERDU, v("1X2@MT1:N", d))
+        assertEquals(Statut.GAGNE, v("CORNERS_OU:9.5:plus", d))
+        assertEquals(Statut.INVERIFIABLE, v("CARTONS_OU:3.5:plus", d))
+        assertEquals(Statut.GAGNE, v("1X2:1 & BTTS:oui", d))
     }
 }

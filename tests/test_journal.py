@@ -46,3 +46,17 @@ def test_journal_pronostics():
     assert journal.cloturer_pronostics(jp, {"m1": {"buts_dom": 1, "buts_ext": 1}}) == 2
     r = journal.resume_pronostics(jp)
     assert r["principal"]["reussite"] == 0 and r["confiance"]["reussite"] == 1
+
+
+def test_resultats_detailles_mi_temps_corners_cartons():
+    """Le score publié inclut mi-temps, corners et jaunes quand le fichier les fournit."""
+    import pandas as pd
+    from missa import journal
+    h = pd.DataFrame([{"championnat": "E0", "date": pd.Timestamp("2026-11-29"), "domicile": "Arsenal",
+                       "exterieur": "Chelsea", "buts_dom": 2, "buts_ext": 1, "mt_dom": 1, "mt_ext": 0,
+                       "corners_dom": 7, "corners_ext": 3, "jaunes_dom": 2, "jaunes_ext": float("nan")}])
+    idx = journal.index_resultats(h, lambda c, d, a, b: f"{c}-{a}-{b}")
+    assert idx["E0-Arsenal-Chelsea"]["detail"] == [1, 0, 7, 3, 2, -1]
+    jp = [{"match_id": "E0-Arsenal-Chelsea", "selection": "1"}]
+    journal.cloturer_pronostics(jp, idx)
+    assert jp[0]["score"] == "2-1" and jp[0]["detail"] == [1, 0, 7, 3, 2, -1]

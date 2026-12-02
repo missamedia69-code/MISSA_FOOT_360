@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.missa.foot360.data.Verification.programmer(applicationContext)
         setContent { MissaTheme { Application(vm) } }
     }
 }
@@ -121,6 +122,19 @@ fun Application(vm: AppViewModel) {
     val nav = rememberNavController()
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
     var majeur by remember { mutableStateOf(vm.depot.majeurConfirme) }
+
+    // Notifications « ticket gagné / perdu » : autorisation demandée dès le premier ticket enregistré.
+    val demandeNotif = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(etat.tickets.size) {
+        if (etat.tickets.isNotEmpty() && android.os.Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED && !vm.depot.notifDemandee) {
+            vm.depot.notifDemandee = true
+            demandeNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     if (!majeur) {
         AlertDialog(
