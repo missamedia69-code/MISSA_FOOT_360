@@ -13,6 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material.icons.outlined.Chat
+import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,13 +39,11 @@ import com.missa.foot360.data.TicketSpecial
 @Composable
 fun EcranTicketsSpeciaux(etat: EtatApp, vm: AppViewModel) {
     val liste = etat.pronostics.tickets_speciaux
-    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Surtitre("Sélection de l'équipe")
-            Text("Tickets spéciaux", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Des tickets préparés par l'équipe MISSA FOOT 360. Les chances affichées sont recalculées par le moteur.",
-                fontSize = 12.sp, color = Discret)
+            EnTeteEcran("Sélection de l'équipe", "Tickets spéciaux",
+                "Des tickets préparés par l'équipe MISSA FOOT 360. Les chances affichées sont recalculées par le moteur.")
         }
         if (liste.isEmpty()) item {
             Carte { Text("Aucun ticket spécial pour le moment. Revenez bientôt : ils apparaissent ici dès leur publication.",
@@ -53,17 +61,18 @@ fun CarteTicketSpecial(t: TicketSpecial, etat: EtatApp, vm: AppViewModel, detail
     val coteTotale = t.selections.mapNotNull { it.cote }.takeIf { it.size == t.selections.size && it.isNotEmpty() }
         ?.fold(1.0) { a, b -> a * b }
     val dejaCopie = t.selections.isNotEmpty() && t.selections.all { s -> etat.combi.any { it.matchId == s.match_id && it.code == s.code } }
-    Carte(accent = true) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Carte {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Surtitre("★ Ticket spécial", Or)
+                    BadgeStatut("Ticket spécial", Ambre, AmbreFond, AmbreBord, androidx.compose.material.icons.Icons.Outlined.WorkspacePremium)
+                    Spacer(Modifier.height(6.dp))
                     Text(t.titre, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(listOf(t.auteur, t.publie_le.take(10).let { jourMois(it) }).filter { it.isNotBlank() }.joinToString(" · "),
                         fontSize = 11.sp, color = Discret)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    if (p != null) PourcentageAnime(p, dec = 1, taille = 22.sp, couleur = couleurProba(p))
+                    if (p != null) PourcentageAnime(p, dec = 1, taille = 24.sp, couleur = if (p < 0.2) Rouge else Bleu)
                     coteTotale?.let { Text("cote ${cote(it)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
@@ -90,7 +99,8 @@ fun CarteTicketSpecial(t: TicketSpecial, etat: EtatApp, vm: AppViewModel, detail
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { vm.copierSpecial(t) }, enabled = !dejaCopie && vm.jambesSpeciales(t).isNotEmpty(),
-                    modifier = Modifier.weight(1f)) { Text(if (dejaCopie) "✓ Dans mon ticket" else "Copier dans mon ticket", fontSize = 13.sp) }
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50), modifier = Modifier.weight(1f)) {
+                    Text(if (dejaCopie) "Dans mon ticket" else "Copier dans mon ticket", fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -102,27 +112,32 @@ fun EcranContact(etat: EtatApp) {
     val c = etat.pronostics.config.contact
     val uri = LocalUriHandler.current
     val contexte = LocalContext.current
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Surtitre("Assistance")
-        Text("Nous contacter", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text(c.message.ifBlank { "Une question, une suggestion, un problème ? Écrivez-nous." }, fontSize = 13.sp, color = Discret)
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EnTeteEcran("Assistance", "Nous contacter", c.message.ifBlank { "Une question, une suggestion, un problème ? Écrivez-nous." })
         val canaux = listOfNotNull(
             c.whatsapp.takeIf { it.isNotBlank() }?.let { Triple("WhatsApp", it, "https://wa.me/" + it.filter { ch -> ch.isDigit() }) },
             c.telegram.takeIf { it.isNotBlank() }?.let { Triple("Telegram", it, "https://t.me/" + it.removePrefix("@")) },
             c.email.takeIf { it.isNotBlank() }?.let { Triple("E-mail", it, "mailto:$it?subject=MISSA%20FOOT%20360") },
             c.facebook.takeIf { it.isNotBlank() }?.let { Triple("Facebook", it, if (it.startsWith("http")) it else "https://facebook.com/$it") },
         )
-        if (canaux.isEmpty()) Carte { Text("Les coordonnées seront bientôt disponibles ici.", Modifier.padding(14.dp), fontSize = 13.sp) }
+        if (canaux.isEmpty()) Carte { Text("Les coordonnées seront bientôt disponibles ici.", Modifier.padding(16.dp), fontSize = 13.sp, color = Discret) }
         canaux.forEachIndexed { i, (nom, valeur, lien) ->
             Carte(Modifier.apparition(i), onClick = { runCatching { uri.openUri(lien) } }) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(when (nom) { "WhatsApp" -> "💬"; "Telegram" -> "✈️"; "E-mail" -> "✉️"; else -> "👍" }, fontSize = 22.sp)
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.layout.Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(11.dp))
+                        .background(BleuPale), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(when (nom) {
+                            "WhatsApp" -> androidx.compose.material.icons.Icons.Outlined.Chat
+                            "Telegram" -> androidx.compose.material.icons.Icons.Outlined.Send
+                            "E-mail" -> androidx.compose.material.icons.Icons.Outlined.Email
+                            else -> androidx.compose.material.icons.Icons.Outlined.Public }, null, tint = Bleu, modifier = Modifier.size(21.dp))
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(nom, fontWeight = FontWeight.Bold)
                         Text(valeur, fontSize = 12.sp, color = Discret)
                     }
-                    Text("›", fontSize = 22.sp, color = Bleu)
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Discret)
                 }
             }
         }
@@ -130,7 +145,9 @@ fun EcranContact(etat: EtatApp) {
             OutlinedButton(onClick = {
                 contexte.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(Intent.EXTRA_TEXT, "Découvre MISSA FOOT 360, l'analyse football intelligente : $lien"), "Partager l'application"))
-            }, modifier = Modifier.fillMaxWidth()) { Text("Partager l'application avec un ami") }
+            }, modifier = Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = androidx.compose.ui.graphics.Color.White)) {
+                Text("Partager l'application avec un ami") }
         }
     }
 }

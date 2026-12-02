@@ -175,7 +175,8 @@ fun EcranStats(etat: EtatApp, aller: (String) -> Unit) {
                     if (sp.derniers.isEmpty()) Text("Les résultats s'afficheront ici après les matchs.", fontSize = 11.sp)
                     sp.derniers.take(10).forEach { d ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Badge(if (d.gagne) "✓" else "✗", if (d.gagne) Succes else Rouge)
+                            Icon(if (d.gagne) Icons.Default.Check else Icons.Default.Close, null,
+                                tint = if (d.gagne) Succes else Rouge, modifier = Modifier.size(16.dp))
                             Text("  ${d.domicile} ${d.score} ${d.exterieur} · ${d.libelle} (${pct(d.proba, 0)})", fontSize = 11.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

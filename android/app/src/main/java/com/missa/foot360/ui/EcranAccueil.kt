@@ -1,5 +1,8 @@
 package com.missa.foot360.ui
 
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
@@ -17,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -54,27 +58,28 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
     val st = etat.pronostics.stats_moteur
 
     if (etat.chargement) { ListeSquelette(); return }
-    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         etat.pronostics.config.annonce.takeIf { it.isNotBlank() }?.let { a ->
-            item { Carte(Modifier.apparition()) { Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("📣", fontSize = 18.sp); Spacer(Modifier.width(8.dp)); Text(a, fontSize = 13.sp, color = Or) } } }
+            item { Encart(a, Ambre, AmbreFond, AmbreBord, androidx.compose.material.icons.Icons.Outlined.Campaign, Modifier.apparition()) }
         }
         item {
             // Bandeau d'accueil : source des données, promesse, indicateurs mesurés
-            Carte(Modifier.apparition(), accent = true) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PointPulse(if (etat.horsLigne) Or else Succes)
+            Carte(Modifier.apparition(), hero = true) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.18f))
+                        .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        PointPulse(if (etat.horsLigne) Color(0xFFFBD38D) else Color(0xFF86EFAC))
                         Spacer(Modifier.width(6.dp))
-                        Pastille(if (etat.horsLigne) "Données de démonstration (hors ligne)"
-                                 else "En ligne · calculé le ${dateGeneration(etat.pronostics.genere_le)}",
-                            if (etat.horsLigne) Or else Bleu)
+                        Text(if (etat.horsLigne) "Hors ligne · données de démonstration"
+                             else "En ligne · calculé le ${dateGeneration(etat.pronostics.genere_le)}",
+                            fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
                     }
-                    Text("Analyse football intelligente", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Marché, Dixon-Coles et Elo combinés selon leur précision passée. Chaque match a son " +
-                        "jumeau numérique : ${etat.pronostics.catalogue.sumOf { it.options.size }} paris calculés " +
-                        "à partir d'une seule loi de probabilité.", fontSize = 12.sp, color = Discret)
+                    Text("Analyse football intelligente", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Marché, Dixon-Coles et Elo combinés selon leur précision passée : " +
+                        "${etat.pronostics.catalogue.sumOf { it.options.size }} paris calculés pour chaque match.",
+                        fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f), lineHeight = 18.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Indicateur(etat.matchs.size, "", "Matchs analysés", Modifier.weight(1f))
                         Indicateur(((st?.reussite_globale ?: 0.0) * 100).roundToInt(), " %", "Réussite mesurée", Modifier.weight(1f))
@@ -82,7 +87,7 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
                     }
                     if (st != null) Text("Mesurée sur ${"%,d".format(st.pronostics_evalues).replace(',', ' ')} pronostics " +
                         "de matchs jamais vus par le moteur ; ${pct(st.par_niveau.firstOrNull()?.reussite, 0)} pour la confiance très haute.",
-                        fontSize = 11.sp, color = Discret)
+                        fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f))
                 }
             }
         }
@@ -90,7 +95,7 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Aujourd'hui" to "Aujourd'hui · ${jourMois(aujourdhui)}", "Demain" to "Demain · ${jourMois(demain)}",
                     "Tous" to "Tous").forEach { (f, lib) ->
-                    FilterChip(selected = filtre == f, onClick = { filtre = f }, label = { Text(lib, fontSize = 12.sp) })
+                    PuceFiltre(selected = filtre == f, onClick = { filtre = f }, label = { Text(lib) })
                 }
             }
         }
@@ -112,9 +117,9 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
                 val code = codeValue(v.selection)
                 val dans = etat.combi.any { it.matchId == v.match_id && it.code == code }
                 Carte(onClick = { ouvrir(v.match_id) }) {
-                    Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("${v.championnat.uppercase()} · ${m?.heure ?: ""}", fontSize = 10.sp, color = Or,
+                            Text("${v.championnat.uppercase()} · ${m?.heure ?: ""}", fontSize = 10.sp, color = Ambre, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${v.domicile} – ${v.exterieur}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -132,15 +137,19 @@ fun EcranAccueil(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit, alle
             }
         }
         item {
-            Carte(accent = true, onClick = { aller("assistant") }) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Carte(onClick = { aller("assistant") }) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(BleuPale), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.AutoAwesome, null, tint = Bleu)
+                    }
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Surtitre("Assistant de combiné")
                         Text("Générateur de tickets", fontWeight = FontWeight.Bold)
                         Text("Choisissez le nombre de matchs et le risque : le moteur assemble le ticket le plus sûr.",
                             fontSize = 12.sp, color = Discret)
                     }
-                    Text("›", fontSize = 24.sp, color = Bleu)
+                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Bleu)
                 }
             }
         }
@@ -168,18 +177,19 @@ fun codeValue(sel: String): String? = when (sel) {
 
 @Composable
 private fun Indicateur(valeur: Int, suffixe: String, titre: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.85f))
-        .border(1.dp, Bord, RoundedCornerShape(12.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
-        NombreAnime(valeur, suffixe)
-        Text(titre, fontSize = 10.sp, maxLines = 1, color = Discret)
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.16f))
+        .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 9.dp)) {
+        NombreAnime(valeur, suffixe, couleur = Color.White)
+        Text(titre, fontSize = 10.sp, maxLines = 1, color = Color.White.copy(alpha = 0.85f))
     }
 }
 
 @Composable
 fun EnTete(titre: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(titre, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        if (action != null) Text(action, fontSize = 12.sp, color = Bleu, modifier = Modifier.clickable(onClick = onAction))
+        Text(titre, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Encre, modifier = Modifier.weight(1f))
+        if (action != null) Text(action.removeSuffix(" →") + " ›", fontSize = 13.sp, color = Bleu, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onAction))
     }
 }
 
@@ -190,9 +200,10 @@ private fun CarteRecommandee(m: Match, code: String, etat: EtatApp, vm: AppViewM
     val dans = etat.combi.any { it.matchId == m.id && it.code == code }
     val nomChamp = etat.pronostics.championnats.firstOrNull { c -> c.matchs.any { it.id == m.id } }?.nom ?: ""
     Carte(onClick = { ouvrir(m.id) }) {
-        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("${nomChamp.uppercase()} · ${m.heure}", fontSize = 10.sp, color = Or, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("${nomChamp.replace(" - ", " · ").uppercase()} · ${m.heure}", fontSize = 10.sp, color = Ambre, fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 listOf(m.domicile, m.exterieur).forEach { eq ->
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 1.dp)) {
                         LogoEquipe(eq, etat.pronostics.logos[eq], 20.dp)
@@ -203,7 +214,7 @@ private fun CarteRecommandee(m: Match, code: String, etat: EtatApp, vm: AppViewM
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(vm.libelleComplet(code).substringAfter(" : "), fontSize = 12.sp, color = Bleu, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(6.dp))
-                    Pastille("Risque ${r.lowercase()}", couleur, taille = 10.sp)
+                    BadgeStatut("Risque ${r.lowercase()}", couleur, couleur.copy(alpha = 0.08f), couleur.copy(alpha = 0.3f))
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

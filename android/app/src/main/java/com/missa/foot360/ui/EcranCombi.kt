@@ -15,6 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkAdd
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
@@ -78,35 +83,43 @@ fun BarreCombi(etat: EtatApp, ouvrir: () -> Unit) {
 @Composable
 fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
     val r = etat.resultat
-    LazyColumn(contentPadding = PaddingValues(16.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp)) {
         item {
-            Surtitre("Combiné & valeur")
-            Text(if (etat.unParMatch) "Mon ticket" else "Mon combiné (analyse libre)", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
+            EnTeteEcran("Combiné & valeur", if (etat.unParMatch) "Mon ticket" else "Mon combiné (analyse libre)")
+            Spacer(Modifier.height(12.dp))
         }
         if (etat.combi.isEmpty()) item {
-            Text("Votre ticket est vide. Touchez une sélection dans « Accueil » ou « Analyses », ou laissez le moteur " +
-                "en proposer un.", fontSize = 13.sp)
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = { aller("assistant") }, modifier = Modifier.fillMaxWidth()) { Text("Générer un ticket automatiquement") }
+            Carte {
+                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(BleuPale),
+                        contentAlignment = Alignment.Center) { Icon(Icons.Outlined.ConfirmationNumber, null, tint = Bleu) }
+                    Text("Votre ticket est vide", fontWeight = FontWeight.Bold)
+                    Text("Touchez une sélection dans « Accueil » ou « Analyses », ou laissez le moteur en proposer un.",
+                        fontSize = 12.sp, color = Discret, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Button(onClick = { aller("assistant") }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+                        Text("Générer un ticket automatiquement") }
+                }
+            }
         }
         // --- Résumé en haut : visible immédiatement, mis à jour en temps réel ---
         if (r != null) item {
-            Carte(accent = true) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Carte {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val (niv, coul) = risque(r.proba)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Chances de réussite", fontWeight = FontWeight.Bold)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Chances de réussite", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                                 Text("${etat.combi.size} sélection(s)  ", fontSize = 12.sp, color = Discret)
-                                Pastille("Risque ${niv.lowercase()}", coul, taille = 10.sp)
+                                BadgeStatut("Risque ${niv.lowercase()}", coul, coul.copy(alpha = 0.08f), coul.copy(alpha = 0.3f))
                             }
                         }
-                        PourcentageAnime(r.proba, dec = 1, taille = 30.sp, couleur = couleurProba(r.proba))
+                        PourcentageAnime(r.proba, dec = 1, taille = 30.sp, couleur = if (r.proba < 0.2) Rouge else Bleu)
                     }
-                    BarreProba(r.proba, couleur = couleurProba(r.proba), hauteur = 6.dp)
-                    Text("Sur 100 tickets identiques, environ ${"%.0f".format(r.proba * 100)} seraient gagnants.", fontSize = 12.sp)
+                    BarreProgression(r.proba, hauteur = 9.dp)
+                    Text("Sur 100 tickets identiques, environ ${"%.0f".format(r.proba * 100)} seraient gagnants.", fontSize = 12.sp, color = Discret)
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
                     Ligne("Cote totale du ticket", cote(r.coteBookmaker))
                     Ligne("Cote juste (équitable)", cote(r.coteJuste))
                     val manquantes = etat.combi.count { it.cote == null }
@@ -114,7 +127,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         fontSize = 12.sp, color = Or)
                     var mise by remember { mutableStateOf(etat.mise?.let { "%.0f".format(it) } ?: "") }
                     OutlinedTextField(
-                        value = mise, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        value = mise, singleLine = true, colors = champCouleurs(), modifier = Modifier.fillMaxWidth(),
                         label = { Text("Mise") }, suffix = { if (devise.isNotEmpty()) Text(devise) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         onValueChange = { mise = it; vm.modifierMise(it.replace(',', '.').toDoubleOrNull()) },
@@ -138,12 +151,12 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         "en compte). Ce ticket ne serait PAS accepté tel quel par un bookmaker.", fontSize = 12.sp, color = Rouge)
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
             // Mise recommandée (Kelly fractionnaire) : nulle si le ticket a une valeur négative
             r.coteBookmaker?.let { c ->
                 val k = kelly(r.proba, c)
                 Carte {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Surtitre("Mise recommandée (Kelly)")
                         Text(if (k > 0) "Ce ticket a une valeur positive : misez au plus ${pct(k, 1)} de votre capital de jeu" + "."
                              else "Valeur négative : le moteur ne recommande aucune mise sur ce ticket. Jouez-le seulement pour le plaisir, avec une petite somme.",
@@ -152,26 +165,33 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Sélections (${etat.combi.size})", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                androidx.compose.material3.OutlinedButton(onClick = { vm.enregistrerTicket() },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("✓ Enregistrer", fontSize = 12.sp) }
-                Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.height(16.dp))
+            Text("Sélections (${etat.combi.size})", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
+                Button(onClick = { vm.enregistrerTicket() }, shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Icon(Icons.Outlined.BookmarkAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Enregistrer") }
                 androidx.compose.material3.OutlinedButton(onClick = { partager(ctx, vm.texteTicket()) },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("Partager", fontSize = 12.sp) }
-                Spacer(Modifier.width(6.dp))
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, Bord),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.White),
+                    contentPadding = PaddingValues(horizontal = 14.dp)) {
+                    Icon(Icons.Outlined.Share, "Partager", Modifier.size(18.dp)) }
                 androidx.compose.material3.OutlinedButton(onClick = { vm.vider() },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text("Vider", fontSize = 12.sp, color = Rouge) }
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50), border = androidx.compose.foundation.BorderStroke(1.dp, Bord),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Rouge),
+                    contentPadding = PaddingValues(horizontal = 14.dp)) {
+                    Icon(Icons.Outlined.DeleteOutline, "Vider", Modifier.size(18.dp)) }
             }
+            Spacer(Modifier.height(6.dp))
             Text("Cotes préremplies avec la meilleure cote du marché quand elle est connue : remplacez-les par celles de " +
                 "votre bookmaker (maximum ${com.missa.foot360.moteur.RegleTicket.MAX_SELECTIONS} sélections).",
                 fontSize = 11.sp, color = Discret)
         }
         itemsIndexed(etat.combi) { i, s ->
-            Carte(Modifier.padding(vertical = 4.dp).apparition(i)) {
-                Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Carte(Modifier.padding(vertical = 5.dp).apparition(i)) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     val mm = etat.matchs[s.matchId]
                     if (mm != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -181,8 +201,8 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         Spacer(Modifier.width(8.dp))
                     }
                     Column(Modifier.weight(1f)) {
-                        if (mm != null) Text("${jourMois(mm.date)} ${mm.heure}", fontSize = 10.sp, color = Or)
-                        Text(s.libelleMatch, fontSize = 12.sp)
+                        if (mm != null) Text("${jourMois(mm.date)} · ${mm.heure}", fontSize = 11.sp, color = Ambre, fontWeight = FontWeight.Bold)
+                        Text(s.libelleMatch, fontSize = 12.sp, color = Discret)
                         Text(s.libelle, fontWeight = FontWeight.Bold)
                         val p = vm.proba(s.matchId, s.code)
                         Text("Probabilité seule : ${pct(p)} · cote juste ${cote(p?.let { if (it > 0) 1 / it else null })}",
@@ -190,7 +210,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                     }
                     var texte by remember(s.matchId, s.code) { mutableStateOf(s.cote?.let { cote(it) } ?: "") }
                     OutlinedTextField(
-                        value = texte, singleLine = true, label = { Text("Cote") },
+                        value = texte, singleLine = true, colors = champCouleurs(), label = { Text("Cote") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         onValueChange = {
                             texte = it
@@ -198,7 +218,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                         },
                         modifier = Modifier.width(90.dp),
                     )
-                    IconButton(onClick = { vm.retirer(i) }) { Icon(Icons.Default.Close, "Retirer") }
+                    IconButton(onClick = { vm.retirer(i) }) { Icon(Icons.Default.Close, "Retirer", tint = Discret) }
                 }
             }
         }
@@ -206,7 +226,7 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
             Spacer(Modifier.height(8.dp))
             var bonus by remember { mutableStateOf(if (etat.bonus > 0) "%.0f".format(etat.bonus * 100) else "") }
             OutlinedTextField(
-                value = bonus, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                value = bonus, singleLine = true, colors = champCouleurs(), modifier = Modifier.fillMaxWidth(),
                 label = { Text("Bonus de gains du bookmaker sur ce ticket (%)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 onValueChange = {
@@ -226,9 +246,9 @@ fun EcranCombi(etat: EtatApp, vm: AppViewModel, aller: (String) -> Unit = {}) {
                     Ligne("${mm?.domicile ?: id} - ${mm?.exterieur ?: ""}", pct(p))
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Carte {
-                Column(Modifier.padding(12.dp)) {
+                Column(Modifier.padding(16.dp)) {
                     Surtitre("Conseil du moteur")
                     val faible = etat.combi.mapNotNull { j -> vm.proba(j.matchId, j.code)?.let { j to it } }.minByOrNull { it.second }
                     Text(buildString {

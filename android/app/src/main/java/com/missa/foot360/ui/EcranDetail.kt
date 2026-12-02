@@ -196,7 +196,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
         }
         val groupe = if (onglet >= NB_ANALYSE) onglets[onglet] else null
         if (groupe != null) item {
-            OutlinedTextField(filtreMarche, { filtreMarche = it }, singleLine = true,
+            OutlinedTextField(filtreMarche, { filtreMarche = it }, singleLine = true, colors = champCouleurs(),
                 placeholder = { Text("Chercher un pari dans les ${etat.pronostics.catalogue.sumOf { it.options.size }} marchés…", fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
@@ -266,7 +266,7 @@ fun EcranDetail(m: Match?, etat: EtatApp, vm: AppViewModel) {
 
 @Composable
 private fun PanneauModulation(mod: Modulation, changer: (Modulation) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    Carte(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text("Votre information corrige le modèle. Exemples : buteur principal absent ≈ attaque −10 à −15 % ; " +
                 "arbitre sévère ≈ cartons +20 %.", fontSize = 11.sp)

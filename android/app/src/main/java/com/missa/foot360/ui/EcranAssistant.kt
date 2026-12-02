@@ -29,6 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 
 /**
  * Assistant de combiné : construit le combiné le plus probable selon vos contraintes
@@ -49,57 +53,81 @@ fun EcranAssistant(etat: EtatApp, vm: AppViewModel, allerAuCombine: () -> Unit) 
     val pTot = proposition.fold(1.0) { a, b -> a * b.second }
     val coteTot = proposition.fold(1.0) { a, b -> a / b.second }
 
-    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Assistant combiné", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("Le moteur examine tous les paris de tous les matchs du jour et assemble le combiné " +
-                "le plus probable qui respecte vos conditions.", fontSize = 12.sp)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                dates.forEach { d ->
-                    FilterChip(selected = d == date, onClick = { date = d },
-                        label = { Text(d.split("-").reversed().take(2).joinToString("/")) })
+            EnTeteEcran("Générateur de tickets", "Assistant combiné",
+                "Le moteur examine tous les paris des matchs du jour choisi et assemble le combiné le plus probable " +
+                "qui respecte vos conditions.")
+        }
+        item {
+            Carte {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LibelleSection("Jour")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        dates.forEach { d ->
+                            PuceFiltre(selected = d == date, onClick = { date = d },
+                                label = { Text(d.split("-").reversed().take(2).joinToString("/")) })
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+                    Row { Text("Nombre de matchs", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("$nb", fontWeight = FontWeight.Bold, color = Bleu) }
+                    Slider(nb.toFloat(), { nb = it.toInt() }, valueRange = 2f..12f, steps = 9)
+                    Row { Text("Cote juste minimale par sélection", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(String.format(Locale.FRANCE, "%.2f", coteMin), fontWeight = FontWeight.Bold, color = Bleu) }
+                    Slider(coteMin, { coteMin = Math.round(it * 20) / 20f }, valueRange = 1.05f..2.5f)
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+                    LibelleSection("Types de paris autorisés")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tousGroupes.forEach { g ->
+                            PuceFiltre(selected = g in groupes, onClick = { groupes = if (g in groupes) groupes - g else groupes + g },
+                                label = { Text(g) })
+                        }
+                    }
                 }
             }
-            Text("Nombre de matchs : $nb", fontWeight = FontWeight.SemiBold)
-            Slider(nb.toFloat(), { nb = it.toInt() }, valueRange = 2f..12f, steps = 9)
-            Text(String.format(Locale.FRANCE, "Cote juste minimale par sélection : %.2f", coteMin), fontWeight = FontWeight.SemiBold)
-            Slider(coteMin, { coteMin = Math.round(it * 20) / 20f }, valueRange = 1.05f..2.5f)
-            Text("Types de paris autorisés", fontWeight = FontWeight.SemiBold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tousGroupes.forEach { g ->
-                    FilterChip(selected = g in groupes, onClick = { groupes = if (g in groupes) groupes - g else groupes + g },
-                        label = { Text(g) })
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
-                    Text("Probabilité du combiné proposé : ${pct(pTot, 1)}", fontWeight = FontWeight.Bold, color = Bleu, fontSize = 17.sp)
-                    Text("Cote juste ${cote(coteTot)} · ${proposition.size} sélection(s)", fontSize = 13.sp)
+        }
+        item {
+            Carte(hero = true) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Probabilité du combiné proposé", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                    Text(pct(pTot, 1), fontWeight = FontWeight.Bold, color = Color.White, fontSize = 30.sp)
+                    Text("Cote juste ${cote(coteTot)} · ${proposition.size} sélection(s)", fontSize = 13.sp, color = Color.White)
                     Text("Sur 100 combinés comme celui-ci, environ ${"%.0f".format(pTot * 100)} seraient gagnants " +
-                        "(fiabilité vérifiée sur 20 000 combinés de test).", fontSize = 11.sp)
+                        "(fiabilité vérifiée sur 20 000 combinés de test).", fontSize = 11.sp, color = Color.White.copy(alpha = 0.8f))
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-        items(proposition) { (j, p) ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(j.libelleMatch, fontSize = 12.sp)
-                    Text(j.libelle, fontWeight = FontWeight.SemiBold)
-                }
-                Text("${pct(p)}  (${cote(1 / p)})", color = Or)
             }
         }
         item {
-            Spacer(Modifier.height(10.dp))
+            Carte {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    proposition.forEachIndexed { i, (j, p) ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Bord))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(j.libelleMatch, fontSize = 12.sp, color = Discret)
+                                Text(j.libelle, fontWeight = FontWeight.SemiBold)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(pct(p), fontWeight = FontWeight.Bold, color = Bleu)
+                                Text("cote ${cote(1 / p)}", fontSize = 11.sp, color = Discret)
+                            }
+                        }
+                    }
+                    if (proposition.isEmpty()) Text("Aucune combinaison ne respecte ces conditions.", fontSize = 13.sp,
+                        color = Discret, modifier = Modifier.padding(vertical = 10.dp))
+                }
+            }
+        }
+        item {
             Button(onClick = { vm.ajouterPlusieurs(proposition.map { it.first }); allerAuCombine() },
-                enabled = proposition.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                Text("Mettre dans mon combiné")
+                enabled = proposition.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+                Text("Mettre dans mon ticket", fontWeight = FontWeight.Bold)
             }
             Text("Rappel : une probabilité élevée signifie des cotes basses. Un combiné reste perdu si une " +
-                "seule sélection échoue.", fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                "seule sélection échoue.", fontSize = 11.sp, color = Discret, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }

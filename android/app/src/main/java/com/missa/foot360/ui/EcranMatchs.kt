@@ -24,6 +24,10 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -78,8 +82,8 @@ fun EcranMatchs(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit) {
     PullToRefreshBox(isRefreshing = etat.actualisation, onRefresh = { vm.actualiser() }) {
     LazyColumn(contentPadding = PaddingValues(bottom = 90.dp)) {
         if (!etat.horsLigne && etat.pronostics.genere_le.isNotEmpty()) item {
-            Text("Pronostics calculés le ${dateGeneration(etat.pronostics.genere_le)} · tirez vers le bas ou touchez ⟳ pour actualiser",
-                fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            Text("Calculés le ${dateGeneration(etat.pronostics.genere_le)} · tirez vers le bas pour actualiser",
+                fontSize = 12.sp, color = Discret, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
         }
         if (!etat.horsLigne && dates.isEmpty()) item {
             Text("Aucun match à venir n'est publié pour le moment. Les calendriers et les cotes sont " +
@@ -87,30 +91,36 @@ fun EcranMatchs(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit) {
                 "automatiquement toutes les 3 heures.", fontSize = 13.sp, modifier = Modifier.padding(16.dp))
         }
         if (etat.horsLigne) item {
-            Text("Mode démonstration hors ligne (pronostics injoignables : pas de connexion ?). Données d'exemple.",
-                color = Or, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+            Encart("Hors ligne : les pronostics sont injoignables (pas de connexion ?). Données d'exemple affichées.",
+                Ambre, AmbreFond, AmbreBord, Icons.Outlined.CloudOff, Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp))
         }
         item {
-            OutlinedTextField(recherche, { recherche = it }, singleLine = true,
+            OutlinedTextField(recherche, { recherche = it }, singleLine = true, colors = champCouleurs(),
                 placeholder = { Text("Équipe ou championnat…", fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = { if (recherche.isNotEmpty()) IconButton(onClick = { recherche = "" }) { Icon(Icons.Default.Close, "Effacer") } },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp))
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp))
         }
         if (q.isEmpty()) item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = date == null, onClick = { date = null }, label = { Text("Toutes les dates") }) }
+                item { PuceFiltre(selected = date == null, onClick = { date = null }, label = { Text("Toutes les dates") }) }
                 items(dates) { d ->
-                    FilterChip(selected = d == date, onClick = { date = d }, label = { Text(jourLisible(d)) })
+                    PuceFiltre(selected = d == date, onClick = { date = d }, label = { Text(jourLisible(d)) })
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth().ombreCarte(16.dp).clip(RoundedCornerShape(16.dp))
+                .background(androidx.compose.ui.graphics.Color.White).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(BleuPale), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.VerifiedUser, null, tint = Bleu, modifier = Modifier.size(19.dp))
+                }
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Mode haute confiance", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Mode haute confiance", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text(if (hauteConfiance) "$nbFiables match(s) avec une sélection historiquement fiable"
                          else "N'afficher que les matchs avec une sélection très fiable", fontSize = 11.sp, color = Discret)
                 }
@@ -127,12 +137,18 @@ fun EcranMatchs(etat: EtatApp, vm: AppViewModel, ouvrir: (String) -> Unit) {
             stickyHeader(key = champ.code) {
                 Row(
                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
-                        .clickable { replies[champ.code] = !replie }.padding(horizontal = 16.dp, vertical = 10.dp),
+                        .clickable { replies[champ.code] = !replie }.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(champ.nom, fontWeight = FontWeight.Bold, color = Bleu, modifier = Modifier.weight(1f))
+                    Box(Modifier.weight(1f)) {
+                        Text(champ.nom.replace(" - ", " · ").uppercase(), fontWeight = FontWeight.Bold, color = Ambre, fontSize = 11.sp,
+                            letterSpacing = 0.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(AmbreFond)
+                                .border(1.dp, AmbreBord, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
                     Text("${matchs.size} match${if (matchs.size > 1) "s" else ""}", fontSize = 12.sp, color = Discret)
-                    Icon(if (replie) Icons.Default.ExpandMore else Icons.Default.ExpandLess, null)
+                    Icon(if (replie) Icons.Default.ExpandMore else Icons.Default.ExpandLess, null, tint = Discret)
                 }
             }
             if (!replie) itemsIndexed(matchs, key = { _, m -> m.id }) { rang, m ->
@@ -163,7 +179,7 @@ fun CarteMatch(m: Match, vm: AppViewModel, etat: EtatApp, ouvrir: () -> Unit) {
     val pProno = vm.proba(m.id, "1X2:$prono") ?: m.marches[prono]?.proba
     val texteProno = when (prono) { "1" -> "Victoire ${m.domicile}"; "2" -> "Victoire ${m.exterieur}"; else -> "Match nul" }
     fun dans(code: String) = etat.combi.any { it.matchId == m.id && it.code == code }
-    Carte(Modifier.padding(horizontal = 12.dp, vertical = 5.dp), onClick = ouvrir) {
+    Carte(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), onClick = ouvrir) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // En-tête : heure | équipes | étiquette value
             Row(verticalAlignment = Alignment.CenterVertically) {
