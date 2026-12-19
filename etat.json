@@ -1,0 +1,75 @@
+{
+ "genere_le": "2026-12-19T12:25:40+00:00",
+ "matchs": 217,
+ "championnats": [
+  "B1",
+  "D1",
+  "D2",
+  "E0",
+  "E1",
+  "E2",
+  "E3",
+  "EC",
+  "G1",
+  "I1",
+  "I2",
+  "N1",
+  "P1",
+  "SC0",
+  "SC1",
+  "SC2",
+  "SC3",
+  "SP1",
+  "SP2",
+  "T1"
+ ],
+ "experts": {
+  "importes": 0,
+  "refuses": [],
+  "clotures": 0
+ },
+ "the_odds_api": {
+  "active": true,
+  "sports_interroges": [
+   "soccer_epl",
+   "soccer_spain_la_liga",
+   "soccer_italy_serie_a",
+   "soccer_germany_bundesliga",
+   "soccer_efl_champ",
+   "soccer_portugal_primeira_liga",
+   "soccer_netherlands_eredivisie",
+   "soccer_turkey_super_league"
+  ],
+  "recupere_le": "2026-12-19T12:24:25+00:00",
+  "credits_restants": 266,
+  "matchs": 110,
+  "noms_non_reconnus": [
+   "D1: FSV Mainz 05",
+   "E0: Coventry City",
+   "E0: Hull City",
+   "E1: Birmingham City",
+   "E1: Cardiff City",
+   "E1: Lincoln City",
+   "E1: Norwich City",
+   "E1: Preston North End",
+   "E1: Stoke City",
+   "E1: Swansea City",
+   "P1: Vitória SC",
+   "SP1: Real Racing Club de Santander",
+   "T1: Basaksehir"
+  ]
+ },
+ "suivi_value": {
+  "publies": 380,
+  "regles": 228,
+  "en_attente": 152,
+  "clv_moyen": 0.0269,
+  "clv_positif": 0.5575,
+  "clv_t_score": 2.52,
+  "rendement": 0.3034,
+  "reussite": 0.3553,
+  "valeur_annoncee_moyenne": 0.0581,
+  "ajoutes": 14,
+  "clotures": 0
+ }
+}
