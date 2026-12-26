@@ -1,0 +1,61 @@
+{
+ "genere_le": "2026-12-26T10:13:09+00:00",
+ "matchs": 164,
+ "championnats": [
+  "B1",
+  "E0",
+  "E1",
+  "E2",
+  "E3",
+  "EC",
+  "I2",
+  "P1",
+  "SC0",
+  "SC1",
+  "SC2",
+  "SC3",
+  "soccer_australia_aleague"
+ ],
+ "experts": {
+  "importes": 0,
+  "refuses": [],
+  "clotures": 0
+ },
+ "the_odds_api": {
+  "active": true,
+  "recupere_le": "2026-12-25T10:43:38+00:00",
+  "credits_restants": 224,
+  "matchs": 114,
+  "noms_non_reconnus": [
+   "B1: Leuven",
+   "B1: SK Beveren",
+   "E1: Birmingham City",
+   "E1: Cardiff City",
+   "E1: Lincoln City",
+   "E1: Norwich City",
+   "E1: Preston North End",
+   "E1: Stoke City",
+   "E1: Swansea City",
+   "E2: Stockport County FC",
+   "E3: Cheltenham Town",
+   "E3: Grimsby Town",
+   "E3: Northampton Town",
+   "E3: Shrewsbury Town",
+   "E3: Swindon Town",
+   "SC0: Falkirk F.C."
+  ]
+ },
+ "suivi_value": {
+  "publies": 395,
+  "regles": 291,
+  "en_attente": 104,
+  "clv_moyen": 0.0238,
+  "clv_positif": 0.5571,
+  "clv_t_score": 2.55,
+  "rendement": 0.2072,
+  "reussite": 0.3402,
+  "valeur_annoncee_moyenne": 0.0587,
+  "ajoutes": 0,
+  "clotures": 0
+ }
+}
